@@ -4,7 +4,7 @@ Decided by the founder on 2026-11-09, through multiple-choice questions.
 
 | Id | Decision | Answer | What it means for the build |
 |---|---|---|---|
-| FD-V1 | Plans before launch | **Stay on free tiers for now; upgrade depending on reception** | Supabase Free (no built-in backups: see FD-V13), Resend free (100/day shared with KlaroPH: Mission Control's quota meter and alerts matter), Vercel unchanged |
+| FD-V1 | Plans before launch | **Stay on free tiers for now; upgrade depending on reception** | Supabase Free (no built-in backups: see FD-V13), Resend free (100/day shared with KlaroPH: Mission Control's quota meter and alerts matter), Vercel unchanged. **Update 2026-11-30 (owner):** Resend Pro (50,000 a month, no daily cap, still shared with KlaroPH) and Vercel Pro. Supabase stays on Free |
 | FD-V2 | Admin login | **Production Supabase, separate admin email**, TOTP, allowlist | As designed |
 | FD-V3 | Viewing customers' records | **Always allowed when handling support, disclosed in the privacy policy** | No customer consent step. Every view still needs a reason (usually a ticket), a fresh authenticator code, and is logged. Records view stays off until the policy update ships (FD-V15) |
 | FD-V4 | Support intake | **A Supabase table fed by an in-app support form** (founder's proposal) | Android change approved for this purpose. Gmail stays as a secondary channel; Mission Control can log those as manual tickets. No Resend inbound |

@@ -83,7 +83,7 @@ On a Launch Board card, cite failures by ID (for example "T4, T11").
 | T30 | Klaro and Lucento are presented as siblings from the same maker: "KlaroPH on the web, Lucento on your phone." Never call Klaro worse, outdated or ending (it keeps running). Lucento's own channels mention Klaro only as "from the maker of KlaroPH" |
 | T31 | The Klaro email goes only to Klaro users who haven't unsubscribed (`marketing_emails_unsubscribed_at IS NULL`), is sent as KlaroPH, carries Klaro's unsubscribe link and is sent once. The owner approves the exact text |
 | T32 | Klaro users' emails and data never enter Lucento's systems (Supabase, Resend audiences, lists, analytics). Lucento's privacy policy doesn't cover them |
-| T33 | Lucento and Klaro share one Resend free tier (100 emails a day). Klaro's email starts on P-day + 1, at most 50 a day, so Lucento's own sign-up emails always have room |
+| T33 | Lucento and Klaro share one Resend Pro plan since 30 Nov 2026: 50,000 emails a month, no daily cap. Klaro's email starts on P-day + 1. The old 50-a-day pacing was there for the free plan's 100-a-day cap and is no longer needed for capacity. Supabase's own hourly limit is separate (OT-45) |
 
 ## Check before it reaches the board
 

@@ -160,8 +160,9 @@ Rules for the bridge (also in `TRUTH_RULES.md`, T30–T33):
   communications").
 - **Keep the data apart.** Klaro users' emails never go into Lucento's Supabase, Resend audiences or any Lucento list.
   Lucento's privacy policy doesn't cover them.
-- **Protect Lucento's own email on launch day.** Lucento and Klaro share one Resend free tier (100 emails a day). Send
-  the Klaro email from P-day + 1, at most 50 a day, so Lucento's sign-up verification emails always have room.
+- **Protect Lucento's own email on launch day.** Lucento and Klaro share one Resend plan, Pro since 30 Nov 2026: 50,000
+  emails a month with no daily cap. Send the Klaro email from P-day + 1. The old limit of 50 a day isn't needed any more,
+  but sending it in batches still keeps launch day's sign-up verification emails first.
 - **Later, not now:** helping Klaro users move their data (a Klaro export that Lucento's Restore accepts) and any
   thank-you for paying Klaro subscribers are owner decisions for after launch.
 
