@@ -64,13 +64,23 @@ fun QrCode(content: String, contentDescription: String, modifier: Modifier = Mod
         drawRect(QR_LIGHT)
         val m = matrix ?: return@Canvas
         val modules = m.width
-        // Whole pixels per module keep the edges crisp; what's left over is shared out as the quiet zone around it.
+        // Whole pixels per module, from a whole-pixel origin: every edge falls between pixels, so anti-aliasing leaves no
+        // light seams between neighbouring modules (seams break the finder patterns a camera looks for, as the first
+        // on-device test showed). What's left over is shared out as the quiet zone around the code.
         val cell = floor(size.minDimension / (modules + QUIET_ZONE * 2)).coerceAtLeast(1f)
-        val origin = Offset((size.width - cell * modules) / 2f, (size.height - cell * modules) / 2f)
-        val square = Size(cell, cell)
+        val left = floor((size.width - cell * modules) / 2f)
+        val top = floor((size.height - cell * modules) / 2f)
         for (y in 0 until modules) {
-            for (x in 0 until modules) {
-                if (m[x, y]) drawRect(QR_DARK, topLeft = Offset(origin.x + x * cell, origin.y + y * cell), size = square)
+            // A row's dark modules side by side become one rectangle, so there are no edges inside a run at all.
+            var x = 0
+            while (x < modules) {
+                if (!m[x, y]) {
+                    x++
+                    continue
+                }
+                val start = x
+                while (x < modules && m[x, y]) x++
+                drawRect(QR_DARK, topLeft = Offset(left + start * cell, top + y * cell), size = Size((x - start) * cell, cell))
             }
         }
     }

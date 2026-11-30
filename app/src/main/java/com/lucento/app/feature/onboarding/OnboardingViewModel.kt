@@ -494,7 +494,13 @@ class OnboardingViewModel(
             return
         }
         _codeMessage.value = null
-        viewModelScope.launch { space?.offerJoinCode(code) }
+        viewModelScope.launch {
+            val repository = space ?: return@launch
+            // The same code again (backed out earlier): the store doesn't change, so start over here.
+            val same = repository.pendingJoinCode.first() == code
+            repository.offerJoinCode(code)
+            if (same) codeArrived(code)
+        }
     }
 
     fun scannerUnavailable() {
@@ -789,6 +795,8 @@ class OnboardingViewModel(
         if (restoreStage.value == RestoreStage.RESTORING) return
         _restoreMessage.value = null
         savedState[KEY_WELCOME_BACK] = false
+        // Backing out of joining puts a code away (like "Not now"), so opening or scanning it again starts over.
+        if (savedState.get<Boolean>(KEY_INVITED) == true) viewModelScope.launch { space?.setJoinCodeAside() }
         savedState[KEY_INVITED] = false
         setRestoreStage(RestoreStage.NONE)
     }

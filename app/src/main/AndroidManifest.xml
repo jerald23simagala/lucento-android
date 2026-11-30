@@ -61,9 +61,14 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
 
+        <!-- singleTop: a link opened while Lucento is in front (a code scanned again, or a second invitation) reaches the
+             open copy through onNewIntent. As "standard", Android only brought the task forward for a link identical to
+             the one that opened it (the code was never seen), and stacked a second copy for any other link. Widgets
+             already open it with SINGLE_TOP. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Lucento.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
