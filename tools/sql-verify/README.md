@@ -18,7 +18,7 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm run concur
 ```
 
 Exit code 0 means every check passed. Each suite runs on a fresh database; the output lists every check, for example
-`ok  C9 partner updates/deletes of wallets … affect 0 rows`, and ends with the total (13 suites, 573 checks on
+`ok  C9 partner updates/deletes of wallets … affect 0 rows`, and ends with the total (14 suites, 630 checks on 2026-11-30; earlier 13 suites, 573 checks on
 2026-11-22, both variants). Run both variants: a migration must be safe whichever default privileges the project has.
 
 `node run.mjs <migrations dir> <suite.sql> [skip …]` runs one suite. By default it skips `usage_events_purge_schedule`,
@@ -126,6 +126,16 @@ checks that all four VERIFY files stay true.
   subscriptions through trial, grace, hold, expiry and resubscription, with a stale ending never undoing a newer purchase;
   refunds final; pending payments grant nothing; malformed input refused.
 - `entitlements_suite.sql` — Lucento Pro tables and the AI allowance, 38 checks.
+- `shared_join_codes_suite.sql` — Lucento Shared invite codes (`docs/shared/JOIN_CODES.md`), 57 checks: anon executes
+  none of the seven RPCs and the helpers are owner-only; both tables are RPC-only (no client privilege, RLS with no
+  policy); codes need a space and a free place (none on Free) and replace the previous code and any email invitation;
+  codes and requests are capped per day; asking again after cancelling reuses the row; names lose control and direction
+  characters; someone let in elsewhere drops off the Owner's list without cross-space writes; peeking shows only the Owner's name and
+  an email hint and answers `code_invalid` alike for every code that doesn't work; asking needs a verified email, is
+  idempotent per person and capped at five per code, and shares nothing; only the Owner admits (membership, used code
+  and the other requests ending together), and admission re-checks the person's own space (closing an empty one);
+  "Not them" withdraws the code; cancelling, replacing, expiry, Free and lapsed Owners, Partners asking elsewhere, and
+  closing the space taking its codes and requests with it.
 - `shared_space_suite.sql` — Lucento Shared (`docs/shared/SECURITY_MODEL.md`), 69 checks. It covers invitations
   (verified email, capacity, duplicates, expiry, withdrawal) and atomic acceptance. It covers what a Partner may read and
   write: transactions yes, the financial structure no, including upserts refused as a whole statement. It also checks

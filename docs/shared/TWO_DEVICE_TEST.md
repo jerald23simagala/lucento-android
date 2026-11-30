@@ -7,7 +7,7 @@ emulators. Write down anything that differs from **Expect**.
 
 1. The migrations are on `lucento-test` (done 2026-11-05, NEXT_TASKS OT-6, OT-7):
    `20261105090000_receivable_wallets.sql`, `20261105120000_lucento_shared.sql`,
-   `20261105120100_lucento_shared_privileges.sql`.
+   `20261105120100_lucento_shared_privileges.sql`, and for invite codes `20261130120000_shared_join_codes.sql`.
 2. Prepare two test accounts with **confirmed** email addresses. Below, **A** is the Owner, called "Alex" in the app,
    and **B** is the Partner, called "Pat". Use email sign-in: Google sign-in in debug builds depends on the machine's
    key.
@@ -24,43 +24,58 @@ and onboarding brings the other account back, its Shared Space included. So "pho
 "as B": **sync before every switch**. What one phone can't do is have both accounts offline at once, so skip steps 3.5
 and 3.6 (simultaneous offline edits), or run them on a second phone or an emulator.
 
-## 1. Owner sets up and invites (phone 1)
+## 1. Owner sets up and shows the code (phone 1)
+
+Since 2026-11-30 an invitation is a code shown as a QR code or sent as a link (docs/shared/JOIN_CODES.md). It needs
+`20261130120000_shared_join_codes.sql` on `lucento-test` (NEXT_TASKS) and a build with it.
 
 1. Fresh install → **Get started** → onboarding → on the sync step sign in as A → finish. Add a wallet "Household"
    (PHP) and two expenses. Sync.
 2. Settings (profile menu) → **Lucento Shared** → name "Alex" → **Create a Shared Space**.
-3. Enter B's email → **Send invitation**.
+3. **Show invite code**.
 
-**Expect:** the system share sheet opens with a prewritten message (send it anywhere, or cancel). The screen then shows
-"Invitation waiting" with B's email, the sent date and an expiry 7 days out, plus **Share invitation** and
-**Withdraw invitation**.
+**Expect:** "Your invite code" with a QR code on a white square, "Works until <7 days out> · one person can join.
+Nobody gets in until you let them.", **Share as a link** and **Withdraw code**. The screen brightens and doesn't dim
+while the code is shown. **Share as a link** opens the share sheet with a short message and a
+`https://www.lucentoapp.com/join#…` link.
 
-## 2. Partner joins (phone 2)
+## 2. Partner asks, Owner lets them in
 
-1. Fresh install → **Get started** → onboarding → on the sync step sign in as B.
+1. Phone 2: fresh install. On the welcome screen tap **Join a Shared Space** and scan phone 1's code (or scan it with the
+   camera app, or open the shared link).
 
-**Expect:** right after sign-in, a full-screen invitation reads "Alex invited you to share finances". It explains what
-sharing means and what happens on this phone.
+**Expect:** "Sign in to join". Sign in as B. Right after: "Join a Shared Space" with "Alex invited you to share finances",
+`a•••@…` and the expiry, what sharing means, "On this phone" (nothing is shared until Alex lets you in; Alex sees your
+name and B's email), the name field and **Ask to join**.
 
-2. Name "Pat" → **Join Alex’s Shared Space**.
+2. Name "Pat" → **Ask to join**.
 
-**Expect:** "Joining Alex’s Shared Space and downloading it…", then Home with Household and Alex's two expenses. No
-onboarding questions are left, and Settings › Lucento Shared reads "You’re sharing Alex’s finances". On phone 1, after
-it reopens Lucento Shared, the screen shows "Shared with Pat".
+**Expect (phone 2):** "Waiting for Alex", with **Cancel request** and **Set up my own Lucento meanwhile**.
+**Expect (phone 1, within a few seconds, no tap needed):** a short vibration and "Pat wants to join", "Signed in as
+<B's email>", **Let Pat in** and **Not them**.
+
+3. Phone 1: **Let Pat in** → the dialog says what Pat will see → **Let in**.
+
+**Expect:** phone 1 says "Pat is in…" and shows "Shared with Pat". Phone 2, still waiting on screen, switches by itself:
+"Opening Alex’s Shared Space", then Home with Household and Alex's two expenses. Settings › Lucento Shared reads
+"You’re sharing Alex’s finances".
 
 **Expect (indicator):** on phone 2 the profile avatar carries a small "Shared" pill on every main screen, and the
-profile menu's Lucento Shared row says "Shared with Alex". Phone 1 shows the same pill ("Shared with Pat" in the menu)
-once it has refreshed (opening Lucento Shared refreshes at once; otherwise within 5 minutes). Before anyone joins,
-phone 1 shows no pill.
+profile menu's Lucento Shared row says "Shared with Alex". Phone 1 shows the same pill ("Shared with Pat" in the menu).
+Before anyone joins, phone 1 shows no pill.
 
-*Variant:* if B finishes onboarding first ("Set up my own Lucento"), or B's account already has its own data, Home
-shows an invitation card on the theme's hero colour: "Alex invited you to share finances", **Review invitation** and
-**Not now**. **Review invitation** opens the review itself. Joining warns about changes that haven't synced. Settings ›
-Lucento Shared shows the same card first; **Start my own Shared Space instead** is a small link under it.
+*Variant (not them):* before step 3, phone 1 taps **Not them**. **Expect:** the request disappears and a new QR code
+replaces the old one; phone 2 says "Alex didn’t let this account in…" and scanning the old code again says it doesn't
+work any more.
 
-*Variant (first run, 2026-11-05):* if B owns an empty Shared Space (nobody in it, no invitation of its own waiting),
-Settings › Lucento Shared still shows Alex's invitation, noting "Joining closes your own Shared Space". The review
-says so too, and joining closes it.
+*Variant (let in while away):* on phone 2 tap **Set up my own Lucento meanwhile** before phone 1 lets Pat in. **Expect:**
+phone 2's Home then shows "You’re in Alex’s Shared Space — Alex let you in" with **Open** → **Switch this phone**.
+
+*Variant (one phone):* show the code as A, **Share as a link** to yourself, switch to B, open the link, ask, switch back to
+A to let B in, then switch to B: Home offers the switch.
+
+*Variant (link without Lucento):* open the link on a phone without Lucento. **Expect:** lucentoapp.com/join with Google
+Play and, on Android, **Open in Lucento** (after installing, it opens the review directly).
 
 ## 3. Collaboration
 
@@ -114,6 +129,8 @@ With B a Partner, reinstall phone 2, or use a third device, and sign in as B dur
 
 ## 8. Capacity and wrong accounts (optional)
 
-- Phone 1 with a pending invitation: inviting a second email says the space is full.
-- A third account that wasn't invited sees no invitation.
-- B signed in with an unconfirmed email sees no invitation.
+- Phone 1 with Pat in: Lucento Shared shows "Shared with Pat" and no **Show invite code** (one person can join).
+- A third account scanning a code after Pat was let in: "This code doesn’t work any more."
+- Scanning your own code (phone 1): "That’s your own code."
+- A QR code that isn't Lucento's (a Wi-Fi or shop code): "That isn’t a Lucento Shared code."
+- An account still waiting to verify its email can't ask: "Confirm your email address first."

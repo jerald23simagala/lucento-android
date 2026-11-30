@@ -107,8 +107,9 @@ and AI-assisted entry — built local-first: your data stays on your device and 
   features, name, default wallet…) follow the account too; consents and the app lock stay on each phone. See
   [docs/SYNC.md](docs/SYNC.md) — sign-in needs the Google OAuth setup listed there.
 - **Lucento Shared**: one person's finances shared with a Partner who signs in with their own account. Both see everything and add, edit or delete transactions; the Owner
-  manages wallets, budgets, goals, categories and schedules. Built on cloud sync; needs its Supabase migrations on the
-  project. See [docs/shared/](docs/shared/).
+  manages wallets, budgets, goals, categories and schedules. The Owner invites with a code shown as a QR code or sent as
+  a link; whoever scans it asks to join and the Owner lets them in ([docs/shared/JOIN_CODES.md](docs/shared/JOIN_CODES.md)).
+  Built on cloud sync; needs its Supabase migrations on the project. See [docs/shared/](docs/shared/).
 - Android cloud backup disabled.
 
 ## Not yet

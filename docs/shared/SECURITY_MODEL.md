@@ -37,6 +37,22 @@ RLS:
 
 Every write goes through the RPCs in §4.
 
+### Inviting with a code (2026-11-30, `20261130120000_shared_join_codes.sql`, docs/shared/JOIN_CODES.md)
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `space_join_codes` | The Owner's invite code, shown as a QR code or sent as a link; seven days. | One `active` per Owner (partial unique index); code `^[A-Za-z0-9_-]{16,64}$`, unique; FK to `shared_spaces` (cascade). |
+| `space_join_requests` | Someone asking to join with a code: their chosen name and verified email. | One `pending` per (code, person); `requester_id <> owner_id`; at most five pending per code (RPC). FKs cascade with the space and the person's account. |
+
+RPC-only, like `purchase_links`: no grant to `anon` or `authenticated`, RLS on with no policy. Everything a screen needs
+comes from `get_my_shared_space()` and `peek_space_join_code()`, so the person asking never learns the Owner's account
+id and the Owner sees only the requests waiting on their code. Every write is an RPC (§4). Codes and requests are capped
+per account per day (`plan_limits` `join_codes_daily`, `join_requests_daily`, default 20), and asking again reuses the
+person's row, so the tables can't be grown through the RPCs. **A code is not a credential**: it lets a signed-in
+account with a verified email ask, and see the Owner's chosen name and an email hint. Membership is still written only by
+the Owner's own call (`admit_join_request`), for one account the Owner can see, so the property of the email design
+below ("no bearer token grants access") holds.
+
 ## 3. Financial tables
 
 **Partner policies are added beside the existing owner policies; the owner policies are untouched.** Permissive
@@ -87,6 +103,13 @@ every code to one sentence (`sharedSpaceMessage`).
 | `set_my_space_label(label)` | Owner or Partner | Your own label only. |
 | `create_space_invite(email)` | Owner | Valid email, not yourself, not already a member or invited. **members + pending invitations < `max_partners`**, so invitations can never outnumber free places. Expired invitations are marked expired first. |
 | `revoke_space_invite(id)` | Owner | Your own pending invitation. |
+| `create_space_join_code()` | Owner | A free place (`members < max_partners`; Free has none). Replaces the previous code and withdraws email invitations still waiting. |
+| `withdraw_space_join_code()` | Owner | Ends the active code; requests on it end. |
+| `peek_space_join_code(code)` | anyone signed in | Owner's label, email hint, expiry, the caller's waiting request. Every code that doesn't work answers `code_invalid`; your own `own_code`. |
+| `request_to_join_space(code, label)` | anyone signed in | Verified email; working code; not your own; not a Partner; your own space empty with nothing out; a free place (`space_not_open`); one pending per person and code (asking again renames it); at most five pending. Locks both people. |
+| `cancel_join_request(id)` | the person asking | Their own pending request. |
+| `admit_join_request(id)` | Owner | Under both locks, re-reads the request and the code `FOR UPDATE`: pending, code working; the person is not a Partner elsewhere (`requester_in_other_space`); their own space must be empty with nothing out (`requester_owns_space`) and is then closed; capacity again. Membership, the admitted request, the used code, the other requests on it ending and a waiting email invitation withdrawn are one transaction. It writes only rows of the Owner whose lock it holds (no cross-space deadlock). |
+| `turn_away_join_request(id)` | Owner | The request is turned away (if still pending) and the code it was made with withdrawn, even after a cancel. |
 | `accept_space_invite(id, label)` | invitee | Verified email equal to the invitation's; pending; unexpired; not your own space; not a Partner already. If you own a space, it must be empty with nothing pending, and is then closed. Capacity is checked again. The membership row and `accepted` are written in one transaction. |
 | `decline_space_invite(id)` | invitee | Your pending invitation, matched by verified email. |
 | `remove_space_partner(id)` | Owner | Deletes the membership row: access ends with that statement. |

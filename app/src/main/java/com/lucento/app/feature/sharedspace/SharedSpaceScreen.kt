@@ -21,8 +21,9 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,7 +71,6 @@ import com.lucento.app.data.sharedspace.ReceivedInvitation
 import com.lucento.app.data.sharedspace.SharedSpaceSnapshot
 import com.lucento.app.data.sharedspace.SpaceInvite
 import com.lucento.app.data.sharedspace.SpaceMember
-import com.lucento.app.data.sharedspace.normalizedEmail
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -107,6 +107,34 @@ fun SharedSpaceScreen(
         viewModel.review(invitation)
     }
 
+    // A code opened or scanned here (docs/shared/JOIN_CODES.md): asking to join comes before anything else on the page.
+    DisposableEffect(Unit) {
+        viewModel.screenShown(onJoined)
+        onDispose { viewModel.screenShown(null) }
+    }
+    val codeReview = state.codeReview
+    if (codeReview != null && state.reviewing == null && state.joinStage != JoinStage.JOINING) {
+        BackHandler { viewModel.setCodeAside() }
+        val own = (state.mode as? SpaceMode.Owner)?.snapshot
+        JoinCodeReview(
+            review = codeReview,
+            suggestedName = state.suggestedName,
+            myEmail = state.myEmail,
+            unsynced = state.unsynced,
+            busy = state.busy,
+            message = state.message,
+            onAsk = viewModel::askToJoin,
+            onRetry = viewModel::retryCode,
+            onClose = viewModel::setCodeAside,
+            closesOwnSpace = own?.closesOnJoin == true,
+            blockedNote = own?.takeIf { !it.closesOnJoin }?.let { s ->
+                s.members.firstOrNull()?.let { "To join, first remove ${it.displayName} and close your Shared Space in Lucento Shared." }
+                    ?: "To join, first withdraw your own invite code or invitation and close your Shared Space in Lucento Shared."
+            },
+        )
+        return
+    }
+
     val reviewing = state.reviewing
     if (reviewing != null) {
         val leaveReview = {
@@ -136,12 +164,34 @@ fun SharedSpaceScreen(
             .padding(horizontal = Spacing.gutter),
     ) {
         LucentoTopBar(title = "Lucento Shared", onBack = onBack)
-        // The invite form shows its own refusal right under the button (owner test 2026-11-09: a note up here was out of
-        // view with the keyboard open, so a second tap looked like nothing happened).
-        state.message?.takeUnless { state.mode.showsInviteForm && state.invitesIncluded }?.let { message ->
+        state.message?.let { message ->
             InfoNote(text = message, icon = Icons.Outlined.SyncProblem, actionLabel = "OK", onAction = viewModel::dismissMessage)
             Spacer(Modifier.height(Spacing.md))
         }
+        // Asked to join with a code: waiting for the Owner, or told once how it ended.
+        state.waiting?.let { request ->
+            WaitingCard(request, myEmail = state.myEmail, busy = state.busy, onCancel = { viewModel.cancelRequest(request) })
+            Spacer(Modifier.height(Spacing.section))
+        }
+        state.ended?.let { request ->
+            InfoNote(text = endedText(request), actionLabel = "OK", onAction = { viewModel.acknowledge(request) })
+            Spacer(Modifier.height(Spacing.md))
+        }
+        if (state.codeWhileSharing) {
+            InfoNote(
+                text = "You opened a Shared Space code, but this account already shares someone’s finances. To join " +
+                    "another Shared Space, leave this one first.",
+                actionLabel = "OK",
+                onAction = viewModel::dropStrayCode,
+            )
+            Spacer(Modifier.height(Spacing.md))
+        }
+        // While a code is out or a request waits, the other phone's step shows up here by itself.
+        val ownerCode = (state.mode as? SpaceMode.Owner)?.snapshot?.takeIf { it.members.isEmpty() }
+        PollWhileShown(
+            active = state.waiting != null || ownerCode?.joinCode != null || ownerCode?.joinRequests?.isNotEmpty() == true,
+            poll = viewModel::refreshQuietly,
+        )
         when (val mode = state.mode) {
             SpaceMode.Unavailable -> EmptyState(
                 title = "Not available in this version",
@@ -149,9 +199,14 @@ fun SharedSpaceScreen(
                 illustration = { MascotScene(mood = MascotMood.Curious, mascotSize = 96.dp) },
             )
             SpaceMode.NeedsAccount -> EmptyState(
-                title = "Sign in to share",
-                body = "Lucento Shared connects two Lucento accounts to one set of finances. Sign in or create an account first — " +
-                    "your data stays on this phone until you do.",
+                title = if (state.hasPendingCode) "Sign in to join" else "Sign in to share",
+                body = if (state.hasPendingCode) {
+                    "You opened a code to join someone’s Shared Space. Sign in or create an account to ask to join — " +
+                        "nothing is shared until they let you in."
+                } else {
+                    "Lucento Shared connects two Lucento accounts to one set of finances. Sign in or create an account first — " +
+                        "your data stays on this phone until you do."
+                },
                 illustration = { MascotScene(mood = MascotMood.Curious, mascotSize = 96.dp) },
                 action = {
                     LucentoPrimaryButton(
@@ -173,6 +228,8 @@ fun SharedSpaceScreen(
 
 @Composable
 private fun ColumnScope.SoloPage(mode: SpaceMode.Solo, state: SharedSpaceUiState, viewModel: SharedSpaceViewModel) {
+    // Waiting to be let in (the card above): starting a space of one's own isn't offered beside it.
+    if (state.waiting != null) return
     mode.received.forEach { invitation ->
         InvitationSpotlight(
             invitation = invitation,
@@ -222,6 +279,18 @@ private fun ColumnScope.SoloPage(mode: SpaceMode.Solo, state: SharedSpaceUiState
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+
+    // Joining someone else's: scan the code on their phone (docs/shared/JOIN_CODES.md). A link they sent opens here too.
+    if (state.waiting == null) {
+        val scan = rememberCodeScanner(onResult = viewModel::scanned, onUnavailable = viewModel::scannerUnavailable)
+        SectionHeader(
+            "Joining someone else’s?",
+            Modifier.padding(top = Spacing.section),
+            supporting = "Scan the code on their phone, or open the link they sent you.",
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        LucentoSecondaryButton(text = "Scan their code", icon = Icons.Outlined.QrCodeScanner, enabled = !state.busy, onClick = scan)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------- the Owner
@@ -237,15 +306,46 @@ private fun ColumnScope.OwnerPage(snapshot: SharedSpaceSnapshot, state: SharedSp
         com.lucento.app.feature.pro.ProWallDialog(com.lucento.app.feature.pro.ProWall(com.lucento.app.domain.entitlement.ProFeature.SHARED_SPACE), onDismiss = { inviteWall = false })
     }
 
-    // Right after an invitation is sent: the system share sheet with a message to pass on (Lucento sends no email).
-    LaunchedEffect(state.justInvited) {
-        val email = state.justInvited ?: return@LaunchedEffect
-        shareInvitation(context, email, snapshot.ownerEmail)
-        viewModel.shareShown()
+    // Someone just asked to join (their phone's step shows up here by itself): a tap the Owner can feel.
+    var requestsSeen by rememberSaveable { mutableStateOf(snapshot.joinRequests.size) }
+    LaunchedEffect(snapshot.joinRequests.size) {
+        if (snapshot.joinRequests.size > requestsSeen) haptics.tick()
+        requestsSeen = snapshot.joinRequests.size
+    }
+    // Let in: confirmed by the server, so the success is real.
+    LaunchedEffect(state.letIn) {
+        if (state.letIn != null) haptics.confirm()
     }
 
     val partner = snapshot.members.firstOrNull()
     val pending = snapshot.pendingInvites.firstOrNull()
+    val code = snapshot.joinCode
+    val myName = snapshot.ownerLabel.ifBlank { state.suggestedName }
+    val showCode = { if (!state.invitesIncluded) inviteWall = true else viewModel.showCode() }
+    state.letIn?.let { who ->
+        InfoNote(
+            text = "$who is in. You now share this ledger, and $who can add, edit and delete transactions.",
+            icon = Icons.Outlined.CheckCircle,
+            container = LucentoTheme.extendedColors.positiveContainer,
+            content = LucentoTheme.extendedColors.positive,
+            actionLabel = "OK",
+            onAction = viewModel::letInShown,
+        )
+        Spacer(Modifier.height(Spacing.md))
+    }
+    // People asking to join with the code come first: they may be standing right there.
+    if (partner == null) {
+        snapshot.joinRequests.forEach { request ->
+            JoinRequestCard(
+                request = request,
+                ownerName = myName,
+                busy = state.busy,
+                onLetIn = { viewModel.letIn(request) },
+                onTurnAway = { viewModel.turnAway(request) },
+            )
+            Spacer(Modifier.height(Spacing.section))
+        }
+    }
     // Invitations to this account still count: the server closes an empty space of your own when you join someone else's.
     snapshot.received.forEach { invitation ->
         val canJoin = snapshot.closesOnJoin
@@ -264,49 +364,46 @@ private fun ColumnScope.OwnerPage(snapshot: SharedSpaceSnapshot, state: SharedSp
     }
     when {
         partner != null -> PartnerCard(partner, onRemove = { removing = partner.id })
-        pending != null -> PendingInviteCard(
-            invite = pending,
+        code != null -> InviteCodeCard(
+            code = code,
             busy = state.busy,
-            onShare = { shareInvitation(context, pending.email, snapshot.ownerEmail) },
-            onRevoke = { viewModel.revoke(pending.id) },
+            onShare = { shareJoinLink(context, code.code, code.expiresAt) },
+            onWithdraw = viewModel::withdrawCode,
         )
+        // An invitation by email from an earlier version of the app, still waiting: it keeps working until it's replaced.
+        pending != null -> {
+            PendingInviteCard(
+                invite = pending,
+                busy = state.busy,
+                onShare = { shareInvitation(context, pending.email, snapshot.ownerEmail) },
+                onRevoke = { viewModel.revoke(pending.id) },
+            )
+            LucentoTextButton(
+                text = "Show an invite code instead",
+                enabled = !state.busy,
+                onClick = showCode,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         else -> {
             Intro(
                 title = "Your Shared Space is ready",
-                body = "Invite the person you want to share with. They’ll find the invitation when they sign in to " +
-                    "Lucento with this email — Lucento doesn’t send email, so you’ll get a message to pass on.",
+                body = "Show your invite code to the person you want to share with. They scan it with their phone’s " +
+                    "camera, or open the link you send them, and ask to join. You see who’s asking and decide who gets in.",
             )
             Spacer(Modifier.height(Spacing.lg))
-            var email by rememberSaveable { mutableStateOf("") }
-            val valid = normalizedEmail(email) != null
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it.take(254) },
-                label = { Text("Their email address") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
-                shape = LucentoFields.shape,
-                colors = LucentoFields.filledColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(Spacing.md))
             LucentoPrimaryButton(
-                text = "Send invitation",
-                icon = Icons.Outlined.PersonAdd,
-                // Without invitations on the plan, Send answers with the Pro dialog straight away (no address needed).
-                enabled = (valid || !state.invitesIncluded) && !state.busy,
-                // A space made on Pro that has since lapsed: the server allows no Partner on Free, so Send opens the
-                // Pro dialog (owner, 2026-11-18).
-                onClick = { if (!state.invitesIncluded) inviteWall = true else viewModel.invite(email) { email = ""; haptics.confirm() } },
+                text = "Show invite code",
+                icon = Icons.Outlined.QrCode2,
+                enabled = !state.busy,
+                // A space made on Pro that has since lapsed: the server allows no Partner on Free, so this opens the Pro
+                // dialog straight away (owner, 2026-11-18).
+                onClick = showCode,
             )
-            state.message?.let { message ->
-                Spacer(Modifier.height(Spacing.md))
-                InfoNote(text = message, icon = Icons.Outlined.SyncProblem, actionLabel = "OK", onAction = viewModel::dismissMessage)
-            }
             Spacer(Modifier.height(Spacing.sm))
             Text(
-                "They’ll see everything in this ledger and can add, edit and delete transactions. Wallets, budgets and " +
-                    "goals stay yours to manage.",
+                "Whoever you let in sees everything in this ledger and can add, edit and delete transactions. Wallets, " +
+                    "budgets and goals stay yours to manage.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -351,7 +448,7 @@ private fun ColumnScope.OwnerPage(snapshot: SharedSpaceSnapshot, state: SharedSp
     if (closing) {
         ConfirmDialog(
             title = "Close your Shared Space?",
-            text = "Any invitation still waiting is withdrawn. Your own data stays exactly as it is.",
+            text = "Your invite code stops working, and any invitation still waiting is withdrawn. Your own data stays exactly as it is.",
             confirmLabel = "Close",
             destructive = true,
             onConfirm = {
@@ -504,7 +601,7 @@ private fun ColumnScope.ElsewherePage(mode: SpaceMode.Elsewhere, state: SharedSp
             Column(Modifier.weight(1f)) {
                 Text("You’re in $who’s Shared Space", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
-                    "You joined on another phone. This phone still shows your own Lucento.",
+                    if (mode.letIn) "$who let you in. This phone still shows your own Lucento." else "You joined on another phone. This phone still shows your own Lucento.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -544,7 +641,7 @@ private fun ColumnScope.ElsewherePage(mode: SpaceMode.Elsewhere, state: SharedSp
     }
 }
 
-private fun unsyncedWarning(count: Int): String =
+internal fun unsyncedWarning(count: Int): String =
     "$count ${if (count == 1) "change on this phone hasn’t" else "changes on this phone haven’t"} reached your account " +
         "yet and will be lost. To keep them, sync first in Settings › Account & sync."
 
@@ -625,7 +722,7 @@ internal fun InvitationReview(
 // ---------------------------------------------------------------------------------------------------- pieces
 
 @Composable
-private fun Intro(title: String, body: String) {
+internal fun Intro(title: String, body: String) {
     Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
     if (body.isNotBlank()) {
         Spacer(Modifier.height(Spacing.sm))
@@ -634,7 +731,7 @@ private fun Intro(title: String, body: String) {
 }
 
 @Composable
-private fun Bullet(text: String) {
+internal fun Bullet(text: String) {
     Row(Modifier.padding(vertical = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         Text(text, style = MaterialTheme.typography.bodyMedium)
@@ -642,7 +739,7 @@ private fun Bullet(text: String) {
 }
 
 @Composable
-private fun NameField(value: String, onValueChange: (String) -> Unit, label: String) {
+internal fun NameField(value: String, onValueChange: (String) -> Unit, label: String) {
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it.take(60)) },
@@ -684,7 +781,3 @@ private fun shareInvitation(context: android.content.Context, inviteeEmail: Stri
     }
     runCatching { context.startActivity(Intent.createChooser(send, "Share invitation")) }
 }
-
-/** The Owner's invite form is on screen (no Partner, nothing pending): it shows refusals right under its button. */
-private val SpaceMode.showsInviteForm: Boolean
-    get() = this is SpaceMode.Owner && snapshot.members.isEmpty() && snapshot.pendingInvites.isEmpty()

@@ -61,14 +61,32 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
 
+        <!-- singleTop: a link opened while Lucento is in front (a code scanned again, or a second invitation) reaches the
+             open copy through onNewIntent. As "standard", Android only brought the task forward for a link identical to
+             the one that opened it (the code was never seen), and stacked a second copy for any other link. Widgets
+             already open it with SINGLE_TOP. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Lucento.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Lucento Shared codes (docs/shared/JOIN_CODES.md): the Owner's QR code or shared link opens Lucento at the
+                 invitation. Android verifies the site against https://www.lucentoapp.com/.well-known/assetlinks.json;
+                 unverified, the link opens lucentoapp.com/join, whose Open in Lucento button comes here. The code (after
+                 "#", or "?code=" from that button) only lets someone ask to join: the Owner decides who gets in. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.lucentoapp.com" />
+                <data android:path="/join" />
+                <data android:path="/join/" />
             </intent-filter>
         </activity>
 

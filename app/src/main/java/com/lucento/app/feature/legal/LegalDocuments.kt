@@ -9,8 +9,8 @@ package com.lucento.app.feature.legal
  */
 object LegalDocuments {
     /** Recorded with each new email account (`terms_version` in the account's metadata). */
-    const val VERSION = "2026-11-27"
-    const val UPDATED = "27 November 2026"
+    const val VERSION = "2026-11-30"
+    const val UPDATED = "30 November 2026"
 
     /**
      * What Google does with AI content. One sentence, shown in the policy and in every AI consent (security audit F-05).
@@ -81,8 +81,9 @@ object LegalDocuments {
             Section(
                 "Lucento Shared",
                 listOf(
-                    "When you share your finances, the people you invite can see and change the shared records. Invite " +
-                        "only people you trust; the owner can remove access at any time.",
+                    "When you share your finances, the people you let in can see and change the shared records. An " +
+                        "invite code only lets someone ask to join: let in only people you trust. The owner can remove " +
+                        "access at any time.",
                 ),
             ),
             Section(
@@ -176,7 +177,7 @@ object LegalDocuments {
                 ),
             ),
             Section(
-                "Scanning documents",
+                "Scanning documents and codes",
                 listOf(
                     "Photos and scans of receipts, bills and statements are read on your phone by Google’s ML Kit, which " +
                         "is built into Lucento. Lucento deletes its own copy of a photo once it has been read.",
@@ -185,7 +186,10 @@ object LegalDocuments {
                     "“Scan pages” uses Google’s document scanner, part of Google Play services: the first time you use " +
                         "it, Play services downloads it from Google. Scanning happens on your phone and the pages come " +
                         "straight back to Lucento.",
-                    "ML Kit and the document scanner may send Google technical diagnostics — such as your phone’s model, " +
+                    "“Scan their code” in Lucento Shared uses Google’s code scanner, also part of Google Play services: " +
+                        "the first time you use it, Play services downloads it from Google. The camera view stays inside " +
+                        "Play services, and Lucento receives only the text the code holds.",
+                    "ML Kit, the document scanner and the code scanner may send Google technical diagnostics — such as your phone’s model, " +
                         "Android and app version, how long a scan took, and error codes — never the images or the text " +
                         "read from them.",
                     "To suggest a category and an account, Lucento compares a scan with your own saved transactions and " +
@@ -225,8 +229,13 @@ object LegalDocuments {
             Section(
                 "Lucento Shared",
                 listOf(
-                    "Members of a Shared Space see its records and the name each member chose. An invitation stores the " +
-                        "email address it was sent to until it is accepted, declined or expires.",
+                    "Members of a Shared Space see its records and the name each member chose.",
+                    "To invite someone, the owner shows an invite code as a QR code or sends it as a link. Someone who " +
+                        "asks to join with it shares the name they chose and their account’s email address with the owner, " +
+                        "who decides whether to let them in. Until then they see only the owner’s name and part of the " +
+                        "owner’s email address. A code works for seven days; requests are kept with the Shared Space.",
+                    "Invitations sent by email from earlier versions of Lucento keep the address they were sent to until " +
+                        "they are accepted, declined or expire.",
                 ),
             ),
             Section(

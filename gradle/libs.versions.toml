@@ -31,6 +31,10 @@ androidxEspresso = "3.7.0"
 mlkitTextRecognition = "16.0.1"
 # ML Kit Document Scanner (GA): edge detection, perspective fix, multi-page; runs in Google Play services, on the device.
 mlkitDocumentScanner = "16.0.0"
+# Lucento Shared codes (docs/shared/JOIN_CODES.md): Google's code scanner runs in Google Play services (no camera
+# permission for Lucento; it hands back only the text it read), and ZXing's core encoder draws the QR code offline.
+codeScanner = "16.1.0"
+zxingCore = "3.5.3"
 # Optional cloud sync (see docs/SYNC.md) — the only reason this app ever talks to the network, and only once
 # the user explicitly opts in. supabase-kt needs one Ktor HTTP engine and kotlinx-datetime; WorkManager runs
 # the background push/pull; Credential Manager + the Google ID library drive Google Sign-In.
@@ -92,6 +96,8 @@ play-billing = { group = "com.android.billingclient", name = "billing", version.
 play-review = { group = "com.google.android.play", name = "review", version.ref = "playReview" }
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "mlkitDocumentScanner" }
+play-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }

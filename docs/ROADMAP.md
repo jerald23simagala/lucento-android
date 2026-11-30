@@ -165,6 +165,13 @@ needs `20261122090000_user_settings.sql` on each project).
   landscape). Gates: `ThemeContrastTest` (every theme × mode),
   `ThemeInvarianceTest`, `DataSeriesTest`. Follow-ups: NEXT_TASKS TS-1…TS-7. Details: docs/DESIGN.md › Themes.
 
+## Built, awaiting the two-device test — Lucento Shared invite codes (2026-11-30, `feature/shared-qr-invite`)
+- Inviting is a code instead of a typed email (owner decision 2026-11-30, before launch): the Owner shows a QR code or
+  sends a link; whoever scans signs in and asks to join; the Owner sees their name and email and lets them in, or "Not
+  them" (a new code). Google's code scanner (Play services, no camera permission) and the phone's camera both work;
+  new phones join from the welcome screen. One additive migration (`20261130120000_shared_join_codes.sql`, 46 new SQL
+  checks), App Links for www.lucentoapp.com/join and a fallback page on the website. Docs: docs/shared/JOIN_CODES.md.
+
 ## Built, awaiting product testing — Lucento Shared (2026-11-05, `feature/lucento-shared`, uncommitted)
 - One Owner's ledger shared with a Partner on their own account. The Partner has full transaction collaboration; the
   Owner keeps the structure. The design supports several Partners but is limited to one (`max_partners`); there is no

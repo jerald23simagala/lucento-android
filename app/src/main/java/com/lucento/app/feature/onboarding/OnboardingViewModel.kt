@@ -381,6 +381,18 @@ class OnboardingViewModel(
 
     private suspend fun offerInvitation() {
         _offerMessage.value = null
+        // A code opened or scanned on this phone comes first (docs/shared/JOIN_CODES.md): it's what the person came for.
+        val code = try {
+            space?.pendingJoinCode?.first()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (code != null) {
+            offerCode(code)
+            return
+        }
         _invitationOffer.value = try {
             space?.invitationToOffer()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -450,6 +462,170 @@ class OnboardingViewModel(
                 _joiningSpace.value = false
             }
         }
+    }
+
+    // ---------------------------------------------------------------- Lucento Shared codes (docs/shared/JOIN_CODES.md)
+
+    /** Joining with a code during onboarding: reviewing it, waiting for the Owner to let this account in, or how it ended. */
+    sealed interface CodeFlow {
+        data class Review(val review: com.lucento.app.feature.sharedspace.CodeReview) : CodeFlow
+        data class Waiting(val request: com.lucento.app.data.sharedspace.MyJoinRequest) : CodeFlow
+        data class Ended(val request: com.lucento.app.data.sharedspace.MyJoinRequest) : CodeFlow
+    }
+
+    private val _codeFlow = MutableStateFlow<CodeFlow?>(null)
+    /**
+     * A code opened (its link) or scanned (Join a Shared Space on the welcome) on this new phone. After signing in, the
+     * person sees whose Shared Space it is and asks to join; once the Owner lets them in, this phone downloads the space
+     * and onboarding finishes like a restore. "Set up my own Lucento" continues the normal setup.
+     */
+    val codeFlow: StateFlow<CodeFlow?> = _codeFlow
+
+    private val _codeMessage = MutableStateFlow<String?>(null)
+    /** On the welcome: what was scanned isn't a Lucento Shared code, or the scanner can't open. */
+    val codeMessage: StateFlow<String?> = _codeMessage
+
+    /** What the welcome's scanner read (null: closed). A Lucento Shared code is kept; signing in comes next. */
+    fun codeScanned(text: String?) {
+        text ?: return
+        val code = com.lucento.app.domain.JoinLink.codeFrom(text)
+        if (code == null) {
+            _codeMessage.value = com.lucento.app.data.sharedspace.sharedSpaceMessage(com.lucento.app.data.sharedspace.NOT_A_CODE)
+            return
+        }
+        _codeMessage.value = null
+        viewModelScope.launch {
+            val repository = space ?: return@launch
+            // The same code again (backed out earlier): the store doesn't change, so start over here.
+            val same = repository.pendingJoinCode.first() == code
+            repository.offerJoinCode(code)
+            if (same) codeArrived(code)
+        }
+    }
+
+    fun scannerUnavailable() {
+        _codeMessage.value = com.lucento.app.data.sharedspace.sharedSpaceMessage(com.lucento.app.data.sharedspace.SCANNER_UNAVAILABLE)
+    }
+
+    /** A code arrived: signed out, the invited path signs in first; signed in, it is checked and offered now. */
+    private suspend fun codeArrived(code: String) {
+        if (auth?.currentUserId() == null) {
+            if (restoreStage.value == RestoreStage.NONE && step.value == STEP_WELCOME && syncAvailable) startInvited()
+        } else if (!restoring && _codeFlow.value == null && _invitationOffer.value == null) {
+            offerCode(code)
+        }
+    }
+
+    private suspend fun offerCode(code: String) {
+        val repository = space ?: return
+        _offerMessage.value = null
+        _codeFlow.value = CodeFlow.Review(com.lucento.app.feature.sharedspace.CodeReview.Checking(code))
+        _codeFlow.value = CodeFlow.Review(
+            when (val check = repository.checkCode(code)) {
+                is com.lucento.app.data.sharedspace.CodeCheck.Found -> com.lucento.app.feature.sharedspace.CodeReview.Ready(check.preview)
+                is com.lucento.app.data.sharedspace.CodeCheck.Failed -> com.lucento.app.feature.sharedspace.CodeReview.Failed(code, check.code)
+            },
+        )
+    }
+
+    /** Check the code again after being offline. */
+    fun retryCode() {
+        val code = ((_codeFlow.value as? CodeFlow.Review)?.review)?.code ?: return
+        viewModelScope.launch { offerCode(code) }
+    }
+
+    /** Ask to join with the code under [name]; then wait here for the Owner to let this account in. */
+    fun askToJoinWithCode(name: String) {
+        val repository = space ?: return
+        val ready = (_codeFlow.value as? CodeFlow.Review)?.review as? com.lucento.app.feature.sharedspace.CodeReview.Ready ?: return
+        if (_offerBusy.value) return
+        _offerBusy.value = true
+        _offerMessage.value = null
+        val label = name.ifBlank { spaceNameSuggestion.value }
+        viewModelScope.launch {
+            try {
+                when (val result = repository.askToJoin(ready.code, label)) {
+                    com.lucento.app.data.sharedspace.SpaceActionResult.Done -> {
+                        val cache = repository.cache.first()
+                        _codeFlow.value = CodeFlow.Waiting(
+                            cache.snapshot?.waitingRequest ?: com.lucento.app.data.sharedspace.MyJoinRequest(
+                                id = cache.askedHere.orEmpty(),
+                                status = com.lucento.app.data.sharedspace.JoinRequestStatus.PENDING,
+                                label = label,
+                                ownerLabel = ready.preview.ownerLabel,
+                                ownerEmailHint = ready.preview.ownerEmailHint,
+                                createdAt = null,
+                                respondedAt = null,
+                            ),
+                        )
+                    }
+                    is com.lucento.app.data.sharedspace.SpaceActionResult.Failed ->
+                        _offerMessage.value = com.lucento.app.data.sharedspace.sharedSpaceMessage(result.code, ready.preview.ownerName)
+                }
+            } finally {
+                _offerBusy.value = false
+            }
+        }
+    }
+
+    /**
+     * While waiting on screen: has the Owner let this account in? Then this phone takes the space and downloads it, and
+     * onboarding finishes the way a restore does. A request that ended says so instead.
+     */
+    suspend fun checkLetIn() {
+        val repository = space ?: return
+        val waiting = (_codeFlow.value as? CodeFlow.Waiting)?.request ?: return
+        if (repository.refresh() !is com.lucento.app.data.sharedspace.SpaceActionResult.Done) return
+        val snapshot = repository.cache.first().snapshot ?: return
+        if (snapshot.role == com.lucento.app.domain.SpaceRole.PARTNER) {
+            _codeFlow.value = null
+            savedState[KEY_WELCOME_BACK] = false
+            if (adoptSpace()) restore(membershipChecked = true)
+            return
+        }
+        val mine = snapshot.myRequests.firstOrNull { it.id == waiting.id }
+        _codeFlow.value = when (mine?.status) {
+            null, com.lucento.app.data.sharedspace.JoinRequestStatus.PENDING -> CodeFlow.Waiting(mine ?: waiting)
+            com.lucento.app.data.sharedspace.JoinRequestStatus.CANCELLED -> null
+            else -> CodeFlow.Ended(mine)
+        }
+    }
+
+    /** "Set up my own Lucento" from the code's review: it's put away, and setup carries on. */
+    fun setCodeAside() {
+        if (_offerBusy.value) return
+        viewModelScope.launch { space?.setJoinCodeAside() }
+        _codeFlow.value = null
+        _offerMessage.value = null
+    }
+
+    /** Stop waiting here and set Lucento up meanwhile: the request stays, and Home offers the switch once let in. */
+    fun leaveWaiting() {
+        _codeFlow.value = null
+    }
+
+    fun cancelCodeRequest() {
+        val request = (_codeFlow.value as? CodeFlow.Waiting)?.request ?: return
+        if (_offerBusy.value) return
+        _offerBusy.value = true
+        viewModelScope.launch {
+            try {
+                when (val result = space?.cancelRequest(request.id)) {
+                    is com.lucento.app.data.sharedspace.SpaceActionResult.Failed ->
+                        _offerMessage.value = com.lucento.app.data.sharedspace.sharedSpaceMessage(result.code, request.ownerName)
+                    else -> _codeFlow.value = null
+                }
+            } finally {
+                _offerBusy.value = false
+            }
+        }
+    }
+
+    /** The ended request was read. */
+    fun acknowledgeEnded() {
+        val request = (_codeFlow.value as? CodeFlow.Ended)?.request ?: return
+        viewModelScope.launch { space?.acknowledgeRequest(request.id) }
+        _codeFlow.value = null
     }
 
     /** After a sign-in on either path: restoring pulls right away; the setup path checks the account first. */
@@ -619,6 +795,8 @@ class OnboardingViewModel(
         if (restoreStage.value == RestoreStage.RESTORING) return
         _restoreMessage.value = null
         savedState[KEY_WELCOME_BACK] = false
+        // Backing out of joining puts a code away (like "Not now"), so opening or scanning it again starts over.
+        if (savedState.get<Boolean>(KEY_INVITED) == true) viewModelScope.launch { space?.setJoinCodeAside() }
         savedState[KEY_INVITED] = false
         setRestoreStage(RestoreStage.NONE)
     }
@@ -685,6 +863,7 @@ class OnboardingViewModel(
         restoring = true
         _restoreMessage.value = null
         _invitationOffer.value = null
+        _codeFlow.value = null
         setRestoreStage(RestoreStage.RESTORING)
         viewModelScope.launch {
             try {
@@ -1031,6 +1210,16 @@ class OnboardingViewModel(
     }
 
     val fileRestoreAvailable: Boolean get() = backup != null
+
+    init {
+        // A Lucento Shared code arriving during onboarding (docs/shared/JOIN_CODES.md): a link opened on this new phone, or
+        // the welcome's Join a Shared Space scanner.
+        space?.let { repository ->
+            viewModelScope.launch {
+                repository.pendingJoinCode.collect { code -> if (code != null) codeArrived(code) }
+            }
+        }
+    }
 
     companion object {
         const val STEP_WELCOME = 0

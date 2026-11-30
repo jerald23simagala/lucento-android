@@ -541,6 +541,14 @@ private fun MainScaffold(preferences: UserPreferences, navController: NavHostCon
         if (!guidePending && onGuide) navController.popBackStack(GuideRoute, inclusive = true)
     }
 
+    // A Lucento Shared code's link opened, or a code scanned elsewhere (docs/shared/JOIN_CODES.md): Lucento Shared shows
+    // whose Shared Space it is and asks to join from there. Never over the guided setup; once per code.
+    val joinCode by appViewModel.pendingJoinCode.collectAsStateWithLifecycle()
+    LaunchedEffect(joinCode, guidePending) {
+        if (joinCode == null || guidePending) return@LaunchedEffect
+        if (navController.currentDestination?.hasRoute(SharedSpaceRoute::class) != true) push(SharedSpaceRoute())
+    }
+
     // A home-screen widget tap (feature/widget, docs/WIDGETS.md): the composer, the budget, categories or Home — taken
     // once, and never over the guided setup. Under App lock it lands behind the lock screen, as the widget says.
     val widgetLaunch by com.lucento.app.feature.widget.WidgetLaunches.pending.collectAsStateWithLifecycle()

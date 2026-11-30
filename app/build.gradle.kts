@@ -258,6 +258,10 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
     // Paper documents: flattened, straightened, several pages per scan; the app needs no camera permission (docs/SCAN.md).
     implementation(libs.mlkit.document.scanner)
+    // Lucento Shared codes (docs/shared/JOIN_CODES.md): Google's code scanner (Play services, no camera permission) reads
+    // a code; ZXing's encoder draws the Owner's QR code on the phone, offline.
+    implementation(libs.play.code.scanner)
+    implementation(libs.zxing.core)
 
     // Optional cloud sync (see docs/SYNC.md). Nothing here is reachable unless the user explicitly opts in —
     // the app otherwise never calls any of it and the manifest's INTERNET permission stays unused.

@@ -2324,9 +2324,26 @@ private fun SpacePromptCard(prompt: com.lucento.app.data.sharedspace.SpacePrompt
             com.lucento.app.core.designsystem.component.SpotlightCard(
                 eyebrow = "Lucento Shared",
                 title = "You’re in ${prompt.ownerName}’s Shared Space",
-                body = "You joined on another phone. Switch this one to see ${prompt.ownerName}’s finances here too.",
+                body = if (prompt.letIn) {
+                    "${prompt.ownerName} let you in. Switch this phone to see ${prompt.ownerName}’s finances and add to them."
+                } else {
+                    "You joined on another phone. Switch this one to see ${prompt.ownerName}’s finances here too."
+                },
                 visual = { com.lucento.app.core.designsystem.component.PeoplePair(first = prompt.ownerName, second = null) },
                 actionLabel = "Open",
+                onAction = actions.onOpenSpacePrompt,
+                dismissLabel = "Not now",
+                onDismiss = actions.onDismissSpacePrompt,
+            )
+        // Someone asked to join with the Owner's code (docs/shared/JOIN_CODES.md); Review opens Lucento Shared to answer.
+        is com.lucento.app.data.sharedspace.SpacePrompt.Asking ->
+            com.lucento.app.core.designsystem.component.SpotlightCard(
+                eyebrow = "Lucento Shared",
+                title = "${prompt.request.displayName} wants to join your Shared Space",
+                body = "They asked with your invite code. Nothing is shared until you let them in.",
+                meta = prompt.request.email.takeIf { it.isNotBlank() }?.let { "Signed in as $it" },
+                visual = { com.lucento.app.core.designsystem.component.PeoplePair(first = prompt.request.displayName, second = null) },
+                actionLabel = "Review",
                 onAction = actions.onOpenSpacePrompt,
                 dismissLabel = "Not now",
                 onDismiss = actions.onDismissSpacePrompt,
