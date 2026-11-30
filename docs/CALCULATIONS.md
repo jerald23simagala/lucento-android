@@ -275,8 +275,11 @@ net worth and is shown beside it only when the two differ (some savings, other a
     valued by hand. The likeliest spending account is filled in.
   - A **new receivable** may record the account the money was lent from, with the same rules.
   - The amount owed asked for is the contract's principal, before charges are taken out: interest paid with each
-    instalment is left out, as everywhere for loans (Debt payments). The summary asks the person to check that what
-    reaches the account matches what arrived.
+    instalment is left out, as everywhere for loans (Debt payments).
+  - The person types either the **amount received** (what their bank or e-wallet shows) or the **charges** (owner,
+    2026-11-30); the other is the rest of the amount owed (`LoanRelease.planReceived` / `plan`) and is shown under its
+    field. Typing in one clears the other, so the field with text decides. What arrived must be above zero and no more
+    than the amount owed; the charges must be less than it.
   - Against counting the money twice, the editor's summary says the account's balance before and after
     (`LoanRelease.accountAfter`), and warns when the account was added after that day, since its starting balance was
     then probably typed with the money already in it (`LoanRelease.addedAfter`). It warns; it doesn't refuse.

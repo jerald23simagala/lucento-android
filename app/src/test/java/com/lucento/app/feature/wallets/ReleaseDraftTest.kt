@@ -5,7 +5,9 @@ import com.lucento.app.domain.LoanRelease
 import com.lucento.app.domain.Wallet
 import com.lucento.app.domain.WalletType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -68,6 +70,25 @@ class ReleaseDraftTest {
         assertEquals(DraftError.ChargesInvalid, problem(loan.copy(chargesText = "-5")))
         assertEquals(DraftError.ChargesTooHigh, problem(loan.copy(chargesText = "100000")))
         assertEquals(DraftError.ReleaseDateInFuture, problem(loan.copy(releaseDate = today.plusDays(1))))
+    }
+
+    @Test fun whatArrivedCanBeTypedInsteadOfTheCharges() {
+        val received = loan.copy(chargesText = "", receivedText = "95000")
+        assertEquals(LoanRelease.Plan.Ready(php(95_000_00), php(5_000_00)), (read(received) as ReleaseDraft.Ready).plan)
+        assertEquals(DraftError.ReceivedTooHigh, problem(received.copy(receivedText = "100001")))
+        assertEquals(DraftError.ReceivedInvalid, problem(received.copy(receivedText = "0")))
+        assertEquals(DraftError.ReceivedInvalid, problem(received.copy(receivedText = "junk")))
+        assertEquals(DraftError.ReceivedInvalid, problem(received.copy(receivedText = "-5")))
+        // A receivable has no such field: all of it leaves the account.
+        assertEquals(
+            LoanRelease.Plan.Ready(php(10_000_00), php(0)),
+            (read(lent.copy(receivedText = "500"), owed = php(10_000_00)) as ReleaseDraft.Ready).plan,
+        )
+        // The summary and the live checks follow the field that was typed.
+        assertEquals(LoanRelease.Plan.Ready(php(95_000_00), php(5_000_00)), releasePreview(received, '.'))
+        assertTrue(receivedTooMuch(received.copy(receivedText = "150000"), '.'))
+        assertFalse(receivedTooMuch(received, '.'))
+        assertFalse(chargesTakeEverything(received.copy(chargesText = "200000"), '.'))
     }
 
     @Test fun aReceivableIgnoresTheChargesField() {

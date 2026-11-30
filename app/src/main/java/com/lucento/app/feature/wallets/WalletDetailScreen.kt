@@ -218,11 +218,11 @@ fun WalletDetailScreen(
             // its balance with the real one (right, with how that works), so the row is never half empty.
             val loan = wallet.type == WalletType.LOAN
             val receivable = wallet.type == WalletType.RECEIVABLE
-            Row(
-                Modifier.fillMaxWidth().padding(top = Spacing.md).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                val left = Modifier.weight(0.46f).fillMaxHeight()
+            // Side by side at normal sizes; from 1.5x text one above the other, each full width, so a word never has to
+            // break mid-way to fit half the screen (TR5-5: "Extern/al payme" at 200 %).
+            val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+            ActionCardsLayout(stacked, Modifier.fillMaxWidth().padding(top = Spacing.md)) { leftWeight, rightWeight ->
+                val left = leftWeight
                 when {
                     // Tester round 3: a card or loan is paid from a wallet (a transfer) or from outside (an external
                     // payment: someone settling it for you); one card holds both.
@@ -244,15 +244,17 @@ fun WalletDetailScreen(
                     }
                     // Tester round 3: Transfer and Withdrawal share the height of the Adjust card beside them.
                     else -> Column(left, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        // Stacked, the column has no height to share out, so each card takes its own.
+                        val each = if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()
                         if (transfersEnabled) {
-                            CompactMoveCard("Transfer", "Between your wallets", Icons.Outlined.SwapHoriz, { onTransfer(wallet.id, null) }, Modifier.weight(1f).fillMaxWidth())
+                            CompactMoveCard("Transfer", "Between your wallets", Icons.Outlined.SwapHoriz, { onTransfer(wallet.id, null) }, each)
                         }
                         CompactMoveCard(
                             com.lucento.app.domain.OutsideMovement.WITHDRAWAL.label,
                             "Not spending",
                             Icons.Outlined.CallMade,
                             { outsideSheet = com.lucento.app.domain.OutsideMovement.WITHDRAWAL },
-                            Modifier.weight(1f).fillMaxWidth(),
+                            each,
                         )
                     }
                 }
@@ -273,7 +275,7 @@ fun WalletDetailScreen(
                         else -> "Bank says otherwise? Enter the real balance — the gap is recorded as an adjustment, not income or spending."
                     },
                     onClick = { adjusting = true },
-                    modifier = Modifier.weight(0.54f).fillMaxHeight(),
+                    modifier = rightWeight,
                 )
             }
             // Tester round 3: this wallet's month as a statement — start, every movement, end.
@@ -587,6 +589,23 @@ internal fun shortDate(date: java.time.LocalDate): String =
     date.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.getDefault()))
 
 /**
+ * The account page's two action cards: side by side, sharing one height (46 % and 54 %), or with [stacked] one above the
+ * other at full width. [content] gets the modifier for each card.
+ */
+@Composable
+private fun ActionCardsLayout(stacked: Boolean, modifier: Modifier, content: @Composable (left: Modifier, right: Modifier) -> Unit) {
+    if (stacked) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            content(Modifier.fillMaxWidth(), Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            content(Modifier.weight(0.46f).fillMaxHeight(), Modifier.weight(0.54f).fillMaxHeight())
+        }
+    }
+}
+
+/**
  * A loan's history in the three sections [debtHistory] shows, order kept: Principal (payments, money borrowed and
  * adjustments, plus the charges deducted from money borrowed, which count as borrowed: [com.lucento.app.domain.LoanRelease],
  * so the section adds up to the note's "borrowed"), Interest paid (rows keyed in [paidInterestKeys], the interest part of
@@ -647,7 +666,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.debtHistory(
     sections.forEach { (title, rows, owed) ->
         if (rows.isEmpty()) return@forEach
         item(key = "section-$title") {
-            SectionHeader(title, Modifier.padding(top = Spacing.lg)) {
+            SectionHeader(
+                title,
+                Modifier.padding(top = Spacing.lg),
+                // Rows here are changes in what is owed; say so once, where the signs first appear (TR5-5).
+                supporting = if (loan && title == "Principal") "+ adds to what you owe · − pays it down" else null,
+            ) {
                 Text(
                     fmt.signed(if (owed) owedChange(rows) else com.lucento.app.core.money.Money.sum(code, rows.map { it.signedAmount })),
                     style = AmountStyles.small,

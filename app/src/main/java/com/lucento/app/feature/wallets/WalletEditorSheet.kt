@@ -470,7 +470,7 @@ fun WalletEditorSheet(
                 value = draft.amountText,
                 onValueChange = {
                     draft = draft.copy(amountText = it)
-                    if (amountError || error == DraftError.ChargesTooHigh) error = null
+                    if (amountError || error == DraftError.ChargesTooHigh || error == DraftError.ReceivedTooHigh) error = null
                 },
                 filter = { it.take(20) },
                 label = { Text(amountLabel) },

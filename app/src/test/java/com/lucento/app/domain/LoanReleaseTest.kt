@@ -67,6 +67,18 @@ class LoanReleaseTest {
         assertEquals(LoanRelease.Plan.NothingOwed, LoanRelease.plan(WalletType.RECEIVABLE, php(-100), null))
     }
 
+    @Test fun whatArrivedMakesTheChargesTheRestOfTheLoan() {
+        // Owner, 2026-11-30: people often know the amount their bank shows rather than the charges.
+        assertEquals(
+            LoanRelease.Plan.Ready(moved = php(95_000_00), charges = php(5_000_00)),
+            LoanRelease.planReceived(php(100_000_00), php(95_000_00)),
+        )
+        assertEquals(LoanRelease.Plan.Ready(php(100_000_00), php(0)), LoanRelease.planReceived(php(100_000_00), php(100_000_00)))
+        assertEquals(LoanRelease.Plan.ReceivedTooHigh, LoanRelease.planReceived(php(100_000_00), php(100_000_01)))
+        assertEquals(LoanRelease.Plan.NothingReceived, LoanRelease.planReceived(php(100_000_00), php(0)))
+        assertEquals(LoanRelease.Plan.NothingOwed, LoanRelease.planReceived(php(0), php(500)))
+    }
+
     @Test fun aReceivableHasNoChargesSoAllOfItLeavesTheAccount() {
         assertEquals(
             LoanRelease.Plan.Ready(moved = php(10_000_00), charges = php(0)),

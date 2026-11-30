@@ -131,7 +131,8 @@ fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            IconTile(icon = icon, container = colors.surfaceContainerHigh, content = colors.onSurface)
+            // Beside the title, not centred on a long description (TR5-5: at 200 % it floated mid-way).
+            IconTile(icon = icon, modifier = Modifier.align(Alignment.Top), container = colors.surfaceContainerHigh, content = colors.onSurface)
             Spacer(Modifier.width(Spacing.md))
         }
         Column(Modifier.weight(1f)) {

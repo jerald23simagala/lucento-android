@@ -97,7 +97,19 @@ fun AccountField(
     ) {
         Row(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             if (wallet != null) {
-                WalletIdentityTile(wallet, size = 32.dp)
+                if (filled && wallet.institution() == null) {
+                    // On the tinted field a tile in the type's tone can match the fill (a bank's blue): a surface tile
+                    // keeps it visible (TR5-5). A bank or provider logo keeps its own tile.
+                    IconTile(
+                        wallet.displayIcon,
+                        size = 32.dp,
+                        container = colors.surface,
+                        content = com.lucento.app.core.designsystem.theme.LucentoTheme.extendedColors.tone(wallet.type).content,
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                } else {
+                    WalletIdentityTile(wallet, size = 32.dp)
+                }
             } else {
                 IconTile(Icons.Outlined.AccountBalanceWallet, size = 32.dp, content = colors.onSurfaceVariant, shape = RoundedCornerShape(8.dp))
             }

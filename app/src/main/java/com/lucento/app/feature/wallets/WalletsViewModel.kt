@@ -106,8 +106,13 @@ data class WalletDraft(
      */
     val recordRelease: Boolean = false,
     val releaseAccountId: Long? = null,
-    /** A loan's charges and deductions, as typed; empty means none. */
+    /** A loan's charges and deductions, as typed; empty means none (or, with [receivedText], the rest of the amount owed). */
     val chargesText: String = "",
+    /**
+     * What arrived in the account, as typed (owner, 2026-11-30): when set, the charges are the rest of the amount owed.
+     * The person fills in one of the two; typing in either clears the other, so the one with text is the one they know.
+     */
+    val receivedText: String = "",
     /** The day the money moved; null means today. */
     val releaseDate: LocalDate? = null,
 )
@@ -166,13 +171,20 @@ sealed interface DraftError {
     data object ReleaseDateInFuture : DraftError
     /** The repository refused the amounts (a safety net: the checks above come first). */
     data object ReleaseInvalid : DraftError
+    /** What arrived isn't an amount above zero in this currency. */
+    data object ReceivedInvalid : DraftError
+    /** What arrived is ambiguous or carries another currency's symbol (MoneyParser.clarification). */
+    data class ReceivedUnclear(val message: String) : DraftError
+    /** More arrived than is owed, which would make the charges negative. */
+    data object ReceivedTooHigh : DraftError
     /** The database refused the write (constraint, disk full, overflow). Nothing was saved. */
     data object SaveFailed : DraftError
 
     /** Errors shown in the money received / lent section, cleared when it changes. */
     val isRelease: Boolean
         get() = this == ReleaseAccountRequired || this == ReleaseAccountUnavailable || this == ChargesInvalid ||
-            this is ChargesUnclear || this == ChargesTooHigh || this == ReleaseDateInFuture || this == ReleaseInvalid
+            this is ChargesUnclear || this == ChargesTooHigh || this == ReleaseDateInFuture || this == ReleaseInvalid ||
+            this == ReceivedInvalid || this is ReceivedUnclear || this == ReceivedTooHigh
 }
 
 /** Plain-language explanation of what still uses a wallet, e.g. "3 transactions and 1 recurring payment". */
@@ -530,26 +542,54 @@ internal sealed interface ReleaseDraft {
             val account = wallets.firstOrNull { it.id == accountId }
                 ?.takeIf { com.lucento.app.domain.LoanRelease.canUse(it, draft.currencyCode) }
                 ?: return Problem(DraftError.ReleaseAccountUnavailable)
-            // Only a loan has charges; a receivable's field isn't shown, so whatever it holds is ignored.
-            val charges = if (draft.type != WalletType.LOAN) {
-                null
-            } else {
-                val parsed = MoneyParser.parse(draft.chargesText, draft.currencyCode, decimalSeparator)
-                MoneyParser.clarification(parsed, decimalSeparator)?.let { return Problem(DraftError.ChargesUnclear(it)) }
-                when (parsed) {
-                    MoneyParser.Result.Empty -> null
-                    is MoneyParser.Result.Success -> parsed.money.takeIf { !it.isNegative } ?: return Problem(DraftError.ChargesInvalid)
-                    else -> return Problem(DraftError.ChargesInvalid)
-                }
-            }
-            val plan = when (val split = com.lucento.app.domain.LoanRelease.plan(draft.type, owed, charges)) {
-                is com.lucento.app.domain.LoanRelease.Plan.Ready -> split
-                com.lucento.app.domain.LoanRelease.Plan.NothingOwed -> return Problem(DraftError.ReleaseNeedsAmount)
-                com.lucento.app.domain.LoanRelease.Plan.ChargesTooHigh -> return Problem(DraftError.ChargesTooHigh)
+            val plan = when (val split = split(draft, owed, decimalSeparator)) {
+                is Split.Plan -> split.plan
+                is Split.Error -> return Problem(split.error)
             }
             val date = draft.releaseDate ?: today
             if (date.isAfter(today)) return Problem(DraftError.ReleaseDateInFuture)
             return Ready(account, plan, date)
+        }
+
+        private sealed interface Split {
+            data class Plan(val plan: com.lucento.app.domain.LoanRelease.Plan.Ready) : Split
+            data class Error(val error: DraftError) : Split
+        }
+
+        /**
+         * The split the fields describe: from what arrived when the person typed it (a loan only), otherwise from the
+         * charges (none when empty). A receivable has neither field, so whatever they hold is ignored.
+         */
+        private fun split(draft: WalletDraft, owed: Money, decimalSeparator: Char): Split {
+            val release = com.lucento.app.domain.LoanRelease
+            val loan = draft.type == WalletType.LOAN
+            val result = if (loan && draft.receivedText.isNotBlank()) {
+                val parsed = MoneyParser.parse(draft.receivedText, draft.currencyCode, decimalSeparator)
+                MoneyParser.clarification(parsed, decimalSeparator)?.let { return Split.Error(DraftError.ReceivedUnclear(it)) }
+                val received = (parsed as? MoneyParser.Result.Success)?.money?.takeIf { !it.isNegative }
+                    ?: return Split.Error(DraftError.ReceivedInvalid)
+                release.planReceived(owed, received)
+            } else {
+                val charges = if (!loan) {
+                    null
+                } else {
+                    val parsed = MoneyParser.parse(draft.chargesText, draft.currencyCode, decimalSeparator)
+                    MoneyParser.clarification(parsed, decimalSeparator)?.let { return Split.Error(DraftError.ChargesUnclear(it)) }
+                    when (parsed) {
+                        MoneyParser.Result.Empty -> null
+                        is MoneyParser.Result.Success -> parsed.money.takeIf { !it.isNegative } ?: return Split.Error(DraftError.ChargesInvalid)
+                        else -> return Split.Error(DraftError.ChargesInvalid)
+                    }
+                }
+                release.plan(draft.type, owed, charges)
+            }
+            return when (result) {
+                is com.lucento.app.domain.LoanRelease.Plan.Ready -> Split.Plan(result)
+                com.lucento.app.domain.LoanRelease.Plan.NothingOwed -> Split.Error(DraftError.ReleaseNeedsAmount)
+                com.lucento.app.domain.LoanRelease.Plan.ChargesTooHigh -> Split.Error(DraftError.ChargesTooHigh)
+                com.lucento.app.domain.LoanRelease.Plan.NothingReceived -> Split.Error(DraftError.ReceivedInvalid)
+                com.lucento.app.domain.LoanRelease.Plan.ReceivedTooHigh -> Split.Error(DraftError.ReceivedTooHigh)
+            }
         }
     }
 }

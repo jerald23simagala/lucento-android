@@ -95,7 +95,9 @@ fun LucentoBottomSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        // Material lets a tall sheet grow to the window's top, under the status bar, where a scrolled form ran beneath the
+        // clock (TR5-5). Padding outside the sheet keeps its top below the bar; a shorter sheet is unchanged.
+        modifier = modifier.statusBarsPadding(),
         sheetState = sheetState,
         dragHandle = if (dragToDismiss) DefaultHandle else null,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,

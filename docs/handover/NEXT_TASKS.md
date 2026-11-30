@@ -76,17 +76,16 @@ automatically; receivables get the mirror (Money lent, the account the money cam
   received" action on the loan's page could write both, linked, as the editor does at setup.
 - **TR5-3 Money received in another currency (not built).** The account must be in the debt's currency for now
   (KNOWN_ISSUES TR5-K1).
-- **TR5-4 Typing what arrived (owner call, design review r1).** The amount that reaches the account is worked out as
-  amount owed − charges. A person often knows the credited amount from the bank's message instead. Option: make the
-  summary's "Into <account>" figure editable, so editing it sets the charges. For now the summary asks to check it
-  matches what arrived.
-- **TR5-5 Design follow-ups outside this change (design review r1, 2026-11-27).** (a) The loan page lists changes in
-  what is owed ("Principal +₱100,000" under a "Remaining −₱100,000" hero) with no caption saying so; consider "Added to
-  what you owe" under the section header. (b) At 200 % the shared transaction row cuts titles and subtitles to one line
-  ("Loan pr…"), so rows on a loan page are hard to tell apart; let them wrap from 1.5× text. (c) The wallet sheet's
-  content scrolls under the status bar. (d) At 200 % the loan card's footer labels break mid-word ("PRINCIP/AL").
-  (e) In light mode the account field's icon tile has the field's own colour, so "Received in" starts a little right of
-  "Received on" (the Type field does the same); (f) at 200 % the switch row's icon centres on a long description.
+- **TR5-4 Typing what arrived — BUILT (owner: "proceed", 2026-11-30).** Money received has two fields, Amount received
+  and Charges: the person types whichever they know and the other is worked out from the amount owed.
+- **TR5-5 Design follow-ups — BUILT (owner: "proceed", 2026-11-30).** (a) The loan page's Principal section says
+  "+ adds to what you owe · − pays it down". (b) From 1.5× text a history row wraps: title and
+  subtitle on up to two lines each, the amount under them (every screen that lists transactions). (c) Every bottom sheet
+  stops below the status bar (`LucentoBottomSheet`), so a tall form no longer scrolls under the clock. (d) A card's
+  footer figures go one per line when a label's word can't fit its column, an account page's two action cards stack
+  from 1.5× text, and a card's type word ("BANK ACCOUNT") gives way to its icon alone when the name's longest word
+  couldn't fit beside it, so nothing breaks mid-word. (e) On a tinted field the account's tile is drawn on the surface
+  colour, so it stays visible. (f) A switch row's icon sits beside its title.
 
 ## Wide windows — follow-ups (2026-11-26, `feature/foldable-split`)
 

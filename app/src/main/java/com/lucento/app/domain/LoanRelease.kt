@@ -58,6 +58,12 @@ object LoanRelease {
 
         /** The charges are the whole loan or more: nothing would reach the account. */
         data object ChargesTooHigh : Plan
+
+        /** What arrived is zero: a release moves something. */
+        data object NothingReceived : Plan
+
+        /** More arrived than is owed: the charges would be below zero. */
+        data object ReceivedTooHigh : Plan
     }
 
     /**
@@ -70,6 +76,18 @@ object LoanRelease {
         require(deducted.currencyCode == owed.currencyCode) { "Currencies differ" }
         if (deducted.isNegative || deducted.amountMinor >= owed.amountMinor) return Plan.ChargesTooHigh
         return Plan.Ready(moved = owed - deducted, charges = deducted)
+    }
+
+    /**
+     * A loan's split from what arrived instead of from the charges (owner, 2026-11-30: people often know the amount their
+     * bank or e-wallet shows): [received] reaches the account and the charges are the rest of [owed].
+     */
+    fun planReceived(owed: Money, received: Money): Plan {
+        if (owed.amountMinor <= 0L) return Plan.NothingOwed
+        require(received.currencyCode == owed.currencyCode) { "Currencies differ" }
+        if (received.amountMinor <= 0L) return Plan.NothingReceived
+        if (received.amountMinor > owed.amountMinor) return Plan.ReceivedTooHigh
+        return Plan.Ready(moved = received, charges = owed - received)
     }
 
     /**

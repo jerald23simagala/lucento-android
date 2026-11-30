@@ -399,6 +399,9 @@ needs `20261122090000_user_settings.sql` on each project).
   loan opened this way shows Principal and Paid correctly. Receivables count money lent after they were added. The
   card's "Borrowed"/"Lent" and the loan history's note follow.
 - docs/CALCULATIONS.md "Debt rules", "Receivables" and "Instalment loan progress"; no Room or Supabase change.
+- Owner follow-ups (2026-11-30): type the **amount received** or the charges, whichever is known (the other is worked
+  out); large-text and layout fixes across shared components: history rows wrap from 1.5× text, sheets stop below the
+  status bar, card figures and account actions stack instead of breaking words, the loan page explains its signs.
 
 ## M11 — Polish & release readiness
 - ~~Lottie animations for key moments~~ — done in v0.4.0 (original assets, reduced-motion aware).

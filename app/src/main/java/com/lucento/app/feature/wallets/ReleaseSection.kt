@@ -126,39 +126,87 @@ internal fun ReleaseSection(
         else -> Unit
     }
 
-    if (loan) {
-        Spacer(Modifier.height(Spacing.sm))
-        // Shown while typing, not only after Add wallet.
-        val tooHigh = error == DraftError.ChargesTooHigh || chargesTakeEverything(draft, decimalSeparator)
-        val chargesError = error == DraftError.ChargesInvalid || error is DraftError.ChargesUnclear || tooHigh
-        AmountTextField(
-            value = draft.chargesText,
-            onValueChange = { onChange(draft.copy(chargesText = it)) },
-            filter = { it.take(20) },
-            label = { Text("Charges (optional)", maxLines = 1) },
-            prefix = { Text(MoneyFormatter.currencySymbol(draft.currencyCode) + " ") },
-            placeholder = { Text("0") },
-            isError = chargesError,
-            textStyle = AmountStyles.medium,
-            supportingText = {
-                Text(
-                    when {
-                        error == DraftError.ChargesInvalid -> "Enter the charges, like 1250${decimalSeparator}00."
-                        error is DraftError.ChargesUnclear -> error.message
-                        tooHigh -> "The charges can’t be the whole loan or more."
-                        else -> "Fees, taxes, deductions or interest the lender kept before paying you."
-                    }
-                )
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            shape = LucentoFields.shape,
-            colors = fieldColors,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-
+    if (loan) ReceivedAndCharges(draft, error, chosen, decimalSeparator, fieldColors, onChange)
 
     ReleaseSummary(draft, chosen, decimalSeparator)
+}
+
+/**
+ * What arrived in the account and what the lender kept (owner, 2026-11-30): the person types whichever they know, and
+ * the other is worked out from the amount owed and shown under its field. Typing in one clears the other, so the field
+ * with text is always the one that decides ([ReleaseDraft]). Each is full width, so its label stays on one line at
+ * 200 % text. Errors show while typing, not only after Add wallet.
+ */
+@Composable
+private fun ReceivedAndCharges(
+    draft: WalletDraft,
+    error: DraftError?,
+    account: Wallet?,
+    decimalSeparator: Char,
+    fieldColors: TextFieldColors,
+    onChange: (WalletDraft) -> Unit,
+) {
+    val fmt = amountFormat()
+    val plan = releasePreview(draft, decimalSeparator)
+    val byReceived = draft.receivedText.isNotBlank()
+    val accountName = account?.name ?: "the account"
+
+    Spacer(Modifier.height(Spacing.sm))
+    val receivedTooHigh = error == DraftError.ReceivedTooHigh || receivedTooMuch(draft, decimalSeparator)
+    AmountTextField(
+        value = draft.receivedText,
+        onValueChange = { onChange(draft.copy(receivedText = it, chargesText = "")) },
+        filter = { it.take(20) },
+        label = { Text("Amount received", maxLines = 1) },
+        prefix = { Text(MoneyFormatter.currencySymbol(draft.currencyCode) + " ") },
+        isError = error == DraftError.ReceivedInvalid || error is DraftError.ReceivedUnclear || receivedTooHigh,
+        textStyle = AmountStyles.medium,
+        supportingText = {
+            Text(
+                when {
+                    error == DraftError.ReceivedInvalid -> "Enter what arrived, like 95000${decimalSeparator}00."
+                    error is DraftError.ReceivedUnclear -> error.message
+                    receivedTooHigh -> "What arrived can’t be more than the amount owed."
+                    // Worked out from the charges typed below.
+                    draft.chargesText.isNotBlank() && plan != null -> "${fmt.format(plan.moved)}, from the charges below."
+                    else -> "What arrived in $accountName, if you know it."
+                }
+            )
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        shape = LucentoFields.shape,
+        colors = fieldColors,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    Spacer(Modifier.height(Spacing.sm))
+    val chargesTooHigh = error == DraftError.ChargesTooHigh || chargesTakeEverything(draft, decimalSeparator)
+    AmountTextField(
+        value = draft.chargesText,
+        onValueChange = { onChange(draft.copy(chargesText = it, receivedText = "")) },
+        filter = { it.take(20) },
+        label = { Text("Charges", maxLines = 1) },
+        prefix = { Text(MoneyFormatter.currencySymbol(draft.currencyCode) + " ") },
+        isError = error == DraftError.ChargesInvalid || error is DraftError.ChargesUnclear || chargesTooHigh,
+        textStyle = AmountStyles.medium,
+        supportingText = {
+            Text(
+                when {
+                    error == DraftError.ChargesInvalid -> "Enter the charges, like 1250${decimalSeparator}00."
+                    error is DraftError.ChargesUnclear -> error.message
+                    chargesTooHigh -> "The charges can’t be the whole loan or more."
+                    // Worked out from what arrived above.
+                    byReceived && plan != null -> "${fmt.format(plan.charges)}, what the lender kept."
+                    else -> "Fees, taxes, deductions or interest the lender kept before paying you. Type this or the " +
+                        "amount received; the other is worked out."
+                }
+            )
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        shape = LucentoFields.shape,
+        colors = fieldColors,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
@@ -197,8 +245,8 @@ private fun ReleaseSummary(draft: WalletDraft, account: Wallet?, decimalSeparato
                 color = colors.onSurfaceVariant,
             )
             plan.charges.isZero -> Text(
-                "${fmt.format(plan.moved)} goes into ${account.name}: a transfer from the loan, not income. If " +
-                    "${account.name} shows less, enter the charges the lender kept.",
+                "${fmt.format(plan.moved)} goes into ${account.name}: a transfer from the loan, not income. If less " +
+                    "arrived, type the amount received.",
                 style = sentence,
                 color = colors.onSurfaceVariant,
             )
@@ -209,8 +257,8 @@ private fun ReleaseSummary(draft: WalletDraft, account: Wallet?, decimalSeparato
                 Hairline()
                 LedgerRow("Into ${account.name}", plan.moved, emphasized = true)
                 Text(
-                    "If ${account.name} shows a different amount, change the charges until this matches. It’s a transfer " +
-                        "from the loan, not income; the charges count as spending, under ${LoanRelease.FEES_CATEGORY}.",
+                    "This should match what ${account.name} shows. It’s a transfer from the loan, not income; the " +
+                        "charges count as spending, under ${LoanRelease.FEES_CATEGORY}.",
                     style = sentence,
                     color = colors.onSurfaceVariant,
                 )
@@ -244,15 +292,31 @@ internal fun releaseSwitchTitle(type: WalletType): String = if (type == WalletTy
 
 /** True when the charges as typed are the whole amount owed or more (shown at once, not only after Add wallet). */
 internal fun chargesTakeEverything(draft: WalletDraft, decimalSeparator: Char): Boolean {
-    if (draft.type != WalletType.LOAN || draft.chargesText.isBlank()) return false
+    if (draft.type != WalletType.LOAN || draft.chargesText.isBlank() || draft.receivedText.isNotBlank()) return false
     val owed = (MoneyParser.parse(draft.amountText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money ?: return false
     val charges = (MoneyParser.parse(draft.chargesText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money ?: return false
     return owed.amountMinor > 0L && LoanRelease.plan(draft.type, owed, charges) == LoanRelease.Plan.ChargesTooHigh
 }
 
-/** The split the fields describe now ([LoanRelease.plan]), or null while the amount or the charges don't read. */
+/** True when what arrived, as typed, is more than the amount owed (shown at once, not only after Add wallet). */
+internal fun receivedTooMuch(draft: WalletDraft, decimalSeparator: Char): Boolean {
+    if (draft.type != WalletType.LOAN || draft.receivedText.isBlank()) return false
+    val owed = (MoneyParser.parse(draft.amountText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money ?: return false
+    val received = (MoneyParser.parse(draft.receivedText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money ?: return false
+    return owed.amountMinor > 0L && LoanRelease.planReceived(owed, received) == LoanRelease.Plan.ReceivedTooHigh
+}
+
+/**
+ * The split the fields describe now: from what arrived when it was typed ([LoanRelease.planReceived]), otherwise from the
+ * charges ([LoanRelease.plan]). Null while the amounts don't read or don't add up.
+ */
 internal fun releasePreview(draft: WalletDraft, decimalSeparator: Char): LoanRelease.Plan.Ready? {
     val owed = (MoneyParser.parse(draft.amountText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money ?: return null
+    if (draft.type == WalletType.LOAN && draft.receivedText.isNotBlank()) {
+        val received = (MoneyParser.parse(draft.receivedText, draft.currencyCode, decimalSeparator) as? MoneyParser.Result.Success)?.money
+            ?: return null
+        return LoanRelease.planReceived(owed, received) as? LoanRelease.Plan.Ready
+    }
     val charges = if (draft.type == WalletType.LOAN) {
         when (val parsed = MoneyParser.parse(draft.chargesText, draft.currencyCode, decimalSeparator)) {
             MoneyParser.Result.Empty -> null
