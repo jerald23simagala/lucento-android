@@ -43,8 +43,86 @@ data class ReceivedInvitation(
 }
 
 /**
+ * The Owner's invite code (docs/shared/JOIN_CODES.md), shown as a QR code or sent as a link. It only lets someone ask to
+ * join; the Owner lets them in. Works until [expiresAt], until someone is let in, or until it's withdrawn or replaced.
+ */
+@Serializable
+data class JoinCode(val id: String, val code: String, val createdAt: String?, val expiresAt: String?) {
+    companion object {
+        /** `join_code` in the snapshot, or the body `create_space_join_code` returns. */
+        fun fromJson(c: JsonObject): JoinCode? = JoinCode(
+            id = c.text("id") ?: return null,
+            code = c.text("code") ?: return null,
+            createdAt = c.text("created_at"),
+            expiresAt = c.text("expires_at"),
+        )
+    }
+}
+
+/** Someone asking to join with the Owner's code: the name they chose and their account's verified email. */
+@Serializable
+data class JoinRequest(val id: String, val label: String, val email: String, val createdAt: String?) {
+    val displayName: String get() = displayNameOf(label, email) ?: "Someone"
+}
+
+enum class JoinRequestStatus {
+    PENDING, ADMITTED, TURNED_AWAY, CANCELLED, EXPIRED;
+
+    companion object {
+        /** Anything this version doesn't know reads as ended ([EXPIRED]), never as still waiting. */
+        fun fromKey(key: String?): JoinRequestStatus = entries.firstOrNull { it.name.equals(key, ignoreCase = true) } ?: EXPIRED
+    }
+}
+
+/**
+ * This account's own request to join someone's Shared Space with a code. Before they let anyone in, the person asking
+ * knows the Owner only by the name they chose and a hint of their email ("o•••@example.com").
+ */
+@Serializable
+data class MyJoinRequest(
+    val id: String,
+    val status: JoinRequestStatus,
+    val label: String,
+    val ownerLabel: String,
+    val ownerEmailHint: String,
+    val createdAt: String?,
+    val respondedAt: String?,
+) {
+    val ownerName: String get() = ownerNameOf(ownerLabel)
+}
+
+/** What a scanned or opened code leads to, before asking: whose Shared Space it is, and this account's request if one waits. */
+@Serializable
+data class JoinCodePreview(
+    val code: String,
+    val ownerLabel: String,
+    val ownerEmailHint: String,
+    val expiresAt: String?,
+    val pendingRequestId: String? = null,
+) {
+    val ownerName: String get() = ownerNameOf(ownerLabel)
+
+    companion object {
+        fun fromJson(code: String, json: JsonObject): JoinCodePreview = JoinCodePreview(
+            code = code,
+            ownerLabel = json.text("owner_label").orEmpty(),
+            ownerEmailHint = json.text("owner_email_hint").orEmpty(),
+            expiresAt = json.text("expires_at"),
+            pendingRequestId = (json["request"] as? JsonObject)?.text("id"),
+        )
+    }
+}
+
+/**
+ * The Owner's chosen name; without one, a neutral phrase (the email hint isn't a name). Lowercase, since it is mostly used
+ * mid-sentence; screens capitalise it where a sentence starts with it.
+ */
+private fun ownerNameOf(label: String): String = label.trim().ifEmpty { "the person who invited you" }
+
+/**
  * Everything `get_my_shared_space()` returns: the caller's role (null = in no Shared Space), the space and its people,
- * the Owner's recent invitations, and invitations addressed to the caller.
+ * the Owner's recent invitations, invitations addressed to the caller, the Owner's code and the requests waiting on it,
+ * and the caller's own requests to join with a code.
  */
 @Serializable
 data class SharedSpaceSnapshot(
@@ -56,11 +134,19 @@ data class SharedSpaceSnapshot(
     val members: List<SpaceMember> = emptyList(),
     val invites: List<SpaceInvite> = emptyList(),
     val received: List<ReceivedInvitation> = emptyList(),
+    /** The Owner's code while it works; null for everyone else, and when there is none. */
+    val joinCode: JoinCode? = null,
+    /** People asking to join with that code, oldest first (Owner only). */
+    val joinRequests: List<JoinRequest> = emptyList(),
+    /** This account's own requests from the last seven days, newest first. */
+    val myRequests: List<MyJoinRequest> = emptyList(),
 ) {
     val ownerName: String get() = displayNameOf(ownerLabel, ownerEmail) ?: "the Owner"
     val pendingInvites: List<SpaceInvite> get() = invites.filter { it.status == InviteStatus.PENDING }
     /** Free places: the Partner limit minus Partners and pending invitations (an invitation holds a place). */
     val openPlaces: Int get() = (maxPartners - members.size - pendingInvites.size).coerceAtLeast(0)
+    /** This account's request still waiting for someone to let it in, if any. */
+    val waitingRequest: MyJoinRequest? get() = myRequests.firstOrNull { it.status == JoinRequestStatus.PENDING }
 
     companion object {
         /** Parses the RPC's JSON. Unknown or missing fields fall back to empty values; a role this version doesn't know is none. */
@@ -97,15 +183,36 @@ data class SharedSpaceSnapshot(
                     expiresAt = i.text("expires_at"),
                 )
             },
+            joinCode = (json["join_code"] as? JsonObject)?.let(JoinCode::fromJson),
+            joinRequests = json.objects("join_requests").mapNotNull { q ->
+                JoinRequest(
+                    id = q.text("id") ?: return@mapNotNull null,
+                    label = q.text("label").orEmpty(),
+                    email = q.text("email").orEmpty(),
+                    createdAt = q.text("created_at"),
+                )
+            },
+            myRequests = json.objects("my_requests").mapNotNull { q -> myRequestFrom(q) },
         )
 
-        private fun JsonObject.text(key: String): String? =
-            (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
-
-        private fun JsonObject.objects(key: String): List<JsonObject> =
-            (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        /** One of `my_requests`, or the body `request_to_join_space` returns. */
+        fun myRequestFrom(q: JsonObject): MyJoinRequest? = MyJoinRequest(
+            id = q.text("id") ?: return null,
+            status = JoinRequestStatus.fromKey(q.text("status")),
+            label = q.text("label").orEmpty(),
+            ownerLabel = q.text("owner_label").orEmpty(),
+            ownerEmailHint = q.text("owner_email_hint").orEmpty(),
+            createdAt = q.text("created_at"),
+            respondedAt = q.text("responded_at"),
+        )
     }
 }
+
+private fun JsonObject.text(key: String): String? =
+    (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
+
+private fun JsonObject.objects(key: String): List<JsonObject> =
+    (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
 
 /**
  * A refusal from the database, by its code ('lucento_space:<code>' in the migration), or a failure to reach it. Every
@@ -143,11 +250,31 @@ fun sharedSpaceMessage(code: String, other: String? = null): String = when (code
     "partner_not_found" -> "That person is no longer in your Shared Space."
     "not_partner" -> "This account isn’t part of a Shared Space any more."
     "has_partners" -> "Remove your partner before closing the Shared Space."
+    // Inviting with a code (docs/shared/JOIN_CODES.md).
+    "code_invalid" -> "This code doesn’t work any more. Ask ${other ?: "the person who shared it"} for a new one."
+    "own_code" -> "That’s your own code. Show it to the person you want to share with."
+    "too_many_requests" -> "Several people are already asking to join with this code. Ask ${other ?: "them"} for a new one."
+    "space_not_open" -> "${other?.let { "$it’s" } ?: "That"} Shared Space can’t take anyone new right now."
+    "request_not_found" -> "That request isn’t waiting any more."
+    "request_cancelled" -> "That request was cancelled."
+    "request_expired" -> "That request ended because its code stopped working. Make a new code if you still want to invite them."
+    "request_admitted" -> "They’re already in."
+    "request_turned_away" -> "That request was already turned away."
+    "requester_owns_space" -> "${other ?: "They"} have a Shared Space of their own with someone in it, or an invitation out. They need to end it in Lucento Shared before you can let them in."
+    "requester_in_other_space" -> "${other ?: "They"} already share someone else’s finances. They need to leave that Shared Space first."
+    "code_limit" -> "That’s a lot of invite codes for one day. Use the one you have, or make a new one tomorrow."
+    "request_limit" -> "This account has asked to join many times today. Try again tomorrow."
+    NOT_A_CODE -> "That isn’t a Lucento Shared code. Ask them to open Lucento Shared and show you theirs."
+    SCANNER_UNAVAILABLE -> "The code scanner can’t open on this phone right now. Ask them to send the link instead: it opens Lucento here."
     SharedSpaceException.NOT_SIGNED_IN -> "Sign in again to use Lucento Shared."
     SharedSpaceException.OFFLINE -> "You’re offline. Try again when you’re connected — nothing was changed."
     SharedSpaceException.UNAVAILABLE -> "Lucento Shared isn’t available on the server yet. Nothing was changed."
     else -> "Something went wrong. Nothing was changed — try again."
 }
+
+/** Client-side refusals around codes: something scanned that isn't a Lucento Shared link, and a scanner that can't open. */
+const val NOT_A_CODE = "not_a_code"
+const val SCANNER_UNAVAILABLE = "scanner_unavailable"
 
 /** Lowercased and trimmed, the way the database stores invitation emails. Null when it can't be an address. */
 fun normalizedEmail(raw: String): String? {

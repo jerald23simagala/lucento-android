@@ -107,7 +107,9 @@ a better user-facing structure while preserving sound engineering boundaries.
     before that wipe. The one exception (owner decision 2026-11-12): records no account or Shared Space ever claimed
     are the phone’s own, so signing out asks whether to keep them or remove them (`AccountBoundary.signOutKeepingLedger`,
     docs/SYNC.md). The action is called "Sign out" everywhere. Any other network use needs its own explicit opt-in with clear consent. CI allow-lists release
-    permissions. OCR uses ML Kit's bundled on-device model.
+    permissions. OCR uses ML Kit's bundled on-device model. Lucento Shared invite codes (docs/shared/JOIN_CODES.md) are
+    drawn on the phone (ZXing) and read by Google's code scanner in Play services (no camera permission); a code only
+    lets someone ask to join, and the Owner lets them in.
 - Supabase: schema changes ship as new files in `supabase/migrations/` (never edit applied DDL); every user-owned
   table has RLS (`auth.uid() = user_id`) and grants to `authenticated` only. Only the publishable key may reach the
   APK, via `local.properties`/CI env — never a service-role key or OAuth client secret.

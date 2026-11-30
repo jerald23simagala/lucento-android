@@ -42,6 +42,25 @@ class SharedSpaceRepositoryTest {
         override suspend fun removePartner(partnerId: String) = call("remove:$partnerId")
         override suspend fun leave(): String = acceptOwner.also { call("leave") }
         override suspend fun closeSpace() = call("close")
+
+        /** Codes the next calls answer with, in order ("offline" etc. through [refuse] as for every other call). */
+        val refuseCreateCode = mutableListOf<String>()
+        var preview = JoinCodePreview("code-abcdefghijklmnop", "Olivia", "o•••@example.com", "2026-12-07T10:00:00Z")
+
+        override suspend fun createJoinCode(): JoinCode {
+            call("create_code")
+            refuseCreateCode.removeFirstOrNull()?.let { throw SharedSpaceException(it) }
+            return JoinCode("code-id-1", "newcodeABCDEFGHIJKLMNO", null, null)
+        }
+        override suspend fun withdrawJoinCode() = call("withdraw_code")
+        override suspend fun admitRequest(requestId: String): String = "partner-2".also { call("admit:$requestId") }
+        override suspend fun turnAwayRequest(requestId: String) = call("turn_away:$requestId")
+        override suspend fun peekJoinCode(code: String): JoinCodePreview = preview.copy(code = code).also { call("peek:$code") }
+        override suspend fun requestToJoin(code: String, myLabel: String): MyJoinRequest {
+            call("ask:$code:$myLabel")
+            return MyJoinRequest("request-1", JoinRequestStatus.PENDING, myLabel, "Olivia", "o•••@example.com", null, null)
+        }
+        override suspend fun cancelRequest(requestId: String) = call("cancel:$requestId")
     }
 
     private class FakeTransitions(val partnerOf: MutableStateFlow<String?>) : LedgerTransitions {
@@ -389,5 +408,137 @@ class SharedSpaceRepositoryTest {
         assertFalse(repo.available)
         assertEquals(SpaceActionResult.Failed(SharedSpaceException.UNAVAILABLE), repo.createSpace("Olivia"))
         assertEquals(JoinResult.Failed(SharedSpaceException.UNAVAILABLE), repo.join(invitation, "Pat"))
+        assertEquals(CodeCheck.Failed(SharedSpaceException.UNAVAILABLE), repo.checkCode(code))
+        assertEquals(SpaceActionResult.Failed(SharedSpaceException.UNAVAILABLE), repo.askToJoin(code, "Pat"))
+    }
+
+    // ---------------------------------------------------------------- inviting with a code (docs/shared/JOIN_CODES.md)
+
+    private val code = "AbCdEfGhIjKlMnOpQrStUv"
+
+    @Test
+    fun `an opened or scanned code is kept until it's used, and anything else is ignored`() = runTest {
+        val s = Setup(this)
+        s.repo.offerJoinCode("not a code")
+        assertNull(s.repo.pendingJoinCode.first())
+
+        s.repo.offerJoinCode(code)
+        assertEquals(code, s.repo.pendingJoinCode.first())
+
+        s.repo.setJoinCodeAside()
+        assertNull(s.repo.pendingJoinCode.first())
+        assertTrue("nothing is sent for a code until the person asks", s.remote.calls.isEmpty())
+    }
+
+    @Test
+    fun `checking a code only looks - it never asks`() = runTest {
+        val s = Setup(this)
+        assertEquals(CodeCheck.Found(s.remote.preview.copy(code = code)), s.repo.checkCode(code))
+        assertEquals(listOf("peek:$code"), s.remote.calls)
+
+        s.remote.refuse = "code_invalid"
+        assertEquals(CodeCheck.Failed("code_invalid"), s.repo.checkCode(code))
+    }
+
+    @Test
+    fun `asking to join remembers this phone asked and puts the code away - nothing is shared yet`() = runTest {
+        val s = Setup(this)
+        s.repo.offerJoinCode(code)
+
+        assertEquals(SpaceActionResult.Done, s.repo.askToJoin(code, "  Pat  "))
+
+        assertEquals(listOf("ask:$code:Pat", "snapshot"), s.remote.calls)
+        assertEquals("request-1", s.store.current().askedHere)
+        assertNull(s.repo.pendingJoinCode.first())
+        assertTrue("the phone switches only once the Owner lets it in", s.transitions.events.isEmpty())
+        assertEquals(SharedAccess.Solo, s.repo.access.first())
+    }
+
+    @Test
+    fun `a refused request keeps the code so the person can try again`() = runTest {
+        val s = Setup(this)
+        s.repo.offerJoinCode(code)
+        s.remote.refuse = SharedSpaceException.OFFLINE
+
+        assertEquals(SpaceActionResult.Failed(SharedSpaceException.OFFLINE), s.repo.askToJoin(code, "Pat"))
+        assertEquals(code, s.repo.pendingJoinCode.first())
+        assertNull(s.store.current().askedHere)
+    }
+
+    @Test
+    fun `cancelling forgets that this phone asked`() = runTest {
+        val s = Setup(this)
+        s.repo.askToJoin(code, "Pat")
+        assertEquals(SpaceActionResult.Done, s.repo.cancelRequest("request-1"))
+        assertTrue("cancel:request-1" in s.remote.calls)
+        assertNull(s.store.current().askedHere)
+    }
+
+    @Test
+    fun `not them turns the request away and makes a new code straight away`() = runTest {
+        val s = Setup(this)
+        assertEquals(SpaceActionResult.Done, s.repo.turnAway("request-9"))
+        assertEquals(listOf("turn_away:request-9", "create_code", "snapshot"), s.remote.calls)
+    }
+
+    @Test
+    fun `not them still counts when the new code can't be made`() = runTest {
+        val s = Setup(this)
+        s.remote.refuseCreateCode += "space_full"
+        assertEquals(SpaceActionResult.Done, s.repo.turnAway("request-9"))
+        assertEquals(listOf("turn_away:request-9", "create_code", "snapshot"), s.remote.calls)
+    }
+
+    @Test
+    fun `letting someone in and making or withdrawing a code ask the server then refresh`() = runTest {
+        val s = Setup(this)
+        assertEquals(SpaceActionResult.Done, s.repo.createJoinCode())
+        assertEquals(SpaceActionResult.Done, s.repo.admit("request-1"))
+        assertEquals(SpaceActionResult.Done, s.repo.withdrawJoinCode())
+        assertEquals(listOf("create_code", "snapshot", "admit:request-1", "snapshot", "withdraw_code", "snapshot"), s.remote.calls)
+
+        s.remote.refuse = "request_expired"
+        assertEquals(SpaceActionResult.Failed("request_expired"), s.repo.admit("request-2"))
+    }
+
+    @Test
+    fun `someone asking to join is the Owner's first prompt, and Not now puts it away`() = runTest {
+        val s = Setup(this)
+        val asking = JoinRequest("request-1", "Pat", "pat@example.com", null)
+        s.store.saveSnapshot(
+            SharedSpaceSnapshot(role = SpaceRole.OWNER, ownerId = "me", joinRequests = listOf(asking), received = listOf(invitation)),
+            1L,
+        )
+        assertEquals(SpacePrompt.Asking(asking), s.repo.prompt.first())
+
+        s.repo.dismiss("request:request-1")
+        assertEquals(SpacePrompt.Invitation(invitation), s.repo.prompt.first())
+    }
+
+    @Test
+    fun `let in while away - Home says so and offers the switch`() = runTest {
+        val s = Setup(this)
+        s.repo.askToJoin(code, "Pat")
+        s.store.saveSnapshot(
+            SharedSpaceSnapshot(
+                role = SpaceRole.PARTNER, ownerId = ownerId, ownerLabel = "Olivia",
+                myRequests = listOf(MyJoinRequest("request-1", JoinRequestStatus.ADMITTED, "Pat", "Olivia", "", null, null)),
+            ),
+            2L,
+        )
+        assertEquals(SpacePrompt.JoinedElsewhere(ownerId, "Olivia", letIn = true), s.repo.prompt.first())
+
+        // Switching takes the space and settles what this phone was holding.
+        s.remote.snapshot = SharedSpaceSnapshot(role = SpaceRole.PARTNER, ownerId = ownerId, ownerLabel = "Olivia")
+        assertEquals(JoinResult.Joined(ownerId, downloaded = true), s.repo.openMembershipHere())
+        assertNull(s.store.current().askedHere)
+        assertEquals(listOf("join:$ownerId", "sync"), s.transitions.events)
+    }
+
+    @Test
+    fun `joined on another phone is not mistaken for being let in here`() = runTest {
+        val s = Setup(this)
+        s.store.saveSnapshot(SharedSpaceSnapshot(role = SpaceRole.PARTNER, ownerId = ownerId, ownerLabel = "Olivia"), 1L)
+        assertEquals(SpacePrompt.JoinedElsewhere(ownerId, "Olivia", letIn = false), s.repo.prompt.first())
     }
 }

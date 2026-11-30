@@ -13,8 +13,10 @@ The screen has these states:
 | Not available | the build has no cloud sync | One sentence; nothing to do |
 | Sign in to share | signed out | Connect an account |
 | Not sharing | signed in, in no space | Invitations waiting (each opens the review); "Manage money together"; your name; **Create a Shared Space** |
-| Owner, ready | space created, nobody invited | Email field; **Send invitation**, then the system share sheet with a prewritten message (Lucento sends no email) |
-| Owner, invitation waiting | pending invitation | Email, sent/expiry dates, **Share invitation**, **Withdraw invitation** |
+| Owner, ready | space created, nobody invited | **Show invite code** (Pro; Free opens the Pro dialog). Since 2026-11-30 an invitation is a code, not a typed email (docs/shared/JOIN_CODES.md) |
+| Owner, code shown | a code works | The QR code on a white square (screen bright and awake), "Works until … · one person can join", **Share as a link**, **Withdraw code**. People asking appear above it: "Pat wants to join", "Signed in as …", **Let Pat in** (confirmed) and **Not them** (turns them away and makes a new code) |
+| Owner, invitation waiting | an email invitation from an earlier version | Email, sent/expiry dates, **Share invitation**, **Withdraw invitation**, and **Show an invite code instead** |
+| Waiting to be let in | this account asked with a code | "Waiting for Olivia", **Cancel request**; this phone switches by itself if the card is on screen when Olivia lets it in |
 | Owner, sharing | a Partner joined | "Shared with Pat", what Pat can and can't do, **Remove Pat**. The confirmation says what stays and that downloaded copies and exported backups can't be taken back |
 | Partner | this phone holds the space | "You’re sharing Olivia’s finances", can/can't list, your name, **Leave Shared Space** (confirmation states unsynced changes that would be lost) |
 | Joined on another phone | the account is a Partner, but this phone shows its own ledger | **Switch this phone** (unsynced warning when relevant) or **Leave Olivia’s Shared Space** (this phone keeps its own ledger) |
@@ -31,6 +33,11 @@ invitations and, while nobody has joined, offers **Close Shared Space**.
 - **Join**, **Decline**, and **Not now** ("Set up my own Lucento" in onboarding).
 
 Joining shows progress while the space downloads, then lands on Home.
+
+**Codes** (docs/shared/JOIN_CODES.md). A code opened (its link) or scanned (**Scan their code** on the not-sharing
+page, **Join a Shared Space** on the welcome) opens a full-screen review: whose Shared Space it is (name and an email
+hint), what sharing means, what happens on this phone, the name the Owner will see, and **Ask to join** / **Not now**.
+Then the waiting card. Signed out, Lucento Shared says "Sign in to join" first; a new phone signs in inside onboarding.
 
 **Discovery.**
 

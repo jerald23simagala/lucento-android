@@ -37,7 +37,7 @@ import com.lucento.app.core.designsystem.component.SheetHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PersonAddAlt
@@ -184,6 +184,7 @@ fun OnboardingScreen(
     val backupPath by viewModel.backupPath.collectAsStateWithLifecycle()
     val filePreview by viewModel.filePreview.collectAsStateWithLifecycle()
     val fileMessage by viewModel.fileMessage.collectAsStateWithLifecycle()
+    val codeMessage by viewModel.codeMessage.collectAsStateWithLifecycle()
     val fileBusy by viewModel.fileBusy.collectAsStateWithLifecycle()
     val signOutNotice by viewModel.signOutNotice.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -279,6 +280,91 @@ fun OnboardingScreen(
     val offerMessage by viewModel.offerMessage.collectAsStateWithLifecycle()
     val spaceName by viewModel.spaceNameSuggestion.collectAsStateWithLifecycle()
     val spaceOwner by viewModel.spaceOwner.collectAsStateWithLifecycle()
+
+    // Lucento Shared codes (docs/shared/JOIN_CODES.md): a code opened or scanned on this new phone. After signing in: whose
+    // Shared Space it is, Ask to join, then waiting until the Owner lets this account in (the space then downloads).
+    val codeFlow by viewModel.codeFlow.collectAsStateWithLifecycle()
+    val scanForCode = com.lucento.app.feature.sharedspace.rememberCodeScanner(
+        onResult = viewModel::codeScanned,
+        onUnavailable = viewModel::scannerUnavailable,
+    )
+    codeFlow?.let { flow ->
+        BackHandler {
+            when (flow) {
+                is OnboardingViewModel.CodeFlow.Review -> viewModel.setCodeAside()
+                is OnboardingViewModel.CodeFlow.Waiting -> viewModel.leaveWaiting()
+                is OnboardingViewModel.CodeFlow.Ended -> viewModel.acknowledgeEnded()
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding(),
+        ) {
+            when (flow) {
+                is OnboardingViewModel.CodeFlow.Review -> com.lucento.app.feature.sharedspace.JoinCodeReview(
+                    review = flow.review,
+                    suggestedName = spaceName,
+                    myEmail = signedInEmail,
+                    unsynced = 0,
+                    busy = offerBusy,
+                    message = offerMessage,
+                    onAsk = viewModel::askToJoinWithCode,
+                    onRetry = viewModel::retryCode,
+                    onClose = viewModel::setCodeAside,
+                    closeLabel = "Set up my own Lucento",
+                )
+                is OnboardingViewModel.CodeFlow.Waiting -> {
+                    com.lucento.app.feature.sharedspace.PollWhileShown(active = true, poll = viewModel::checkLetIn)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.gutter),
+                    ) {
+                        com.lucento.app.core.designsystem.component.LucentoTopBar(title = "Join a Shared Space", onBack = null)
+                        offerMessage?.let {
+                            InfoNote(it)
+                            Spacer(Modifier.height(Spacing.md))
+                        }
+                        com.lucento.app.feature.sharedspace.WaitingCard(
+                            request = flow.request,
+                            myEmail = signedInEmail,
+                            busy = offerBusy,
+                            onCancel = viewModel::cancelCodeRequest,
+                        )
+                        Spacer(Modifier.height(Spacing.lg))
+                        com.lucento.app.core.designsystem.component.LucentoTextButton(
+                            text = "Set up my own Lucento meanwhile",
+                            onClick = viewModel::leaveWaiting,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                is OnboardingViewModel.CodeFlow.Ended -> Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.gutter),
+                ) {
+                    com.lucento.app.core.designsystem.component.LucentoTopBar(title = "Join a Shared Space", onBack = viewModel::acknowledgeEnded)
+                    InfoNote(com.lucento.app.feature.sharedspace.endedText(flow.request))
+                    Spacer(Modifier.height(Spacing.lg))
+                    LucentoPrimaryButton(text = "Scan a new code", onClick = {
+                        viewModel.acknowledgeEnded()
+                        scanForCode()
+                    })
+                    com.lucento.app.core.designsystem.component.LucentoTextButton(
+                        text = "Set up my own Lucento",
+                        onClick = viewModel::acknowledgeEnded,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        return@AmountsShown
+    }
     invitationOffer?.let { invitation ->
         BackHandler { if (!joiningSpace) viewModel.setInvitationAside() }
         Box(
@@ -366,13 +452,13 @@ fun OnboardingScreen(
                 OnboardingViewModel.STEP_WELCOME -> WelcomeStep(
                     onStartFresh = viewModel::next,
                     onSignIn = if (viewModel.syncAvailable) viewModel::startRestore else null,
-                    onInvited = if (viewModel.syncAvailable) viewModel::startInvited else null,
+                    onInvited = if (viewModel.syncAvailable) scanForCode else null,
                     onRestoreFile = if (viewModel.fileRestoreAvailable) {
                         { backupPicker.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
                     } else {
                         null
                     },
-                    fileMessage = fileMessage,
+                    fileMessage = fileMessage ?: codeMessage,
                     fileBusy = fileBusy,
                     signOutNotice = signOutNotice?.text,
                 )
@@ -460,7 +546,7 @@ private fun WelcomeStep(
     onStartFresh: () -> Unit,
     /** Sign in to an account that already has data; null when cloud sync isn't available in this build. */
     onSignIn: (() -> Unit)?,
-    /** Lucento Shared: sign in with the account an invitation was sent to; null without cloud sync. */
+    /** Lucento Shared: scan the code on the other person's phone (docs/shared/JOIN_CODES.md); null without cloud sync. */
     onInvited: (() -> Unit)?,
     /** Pick a backup file exported from Lucento; null when unavailable. */
     onRestoreFile: (() -> Unit)?,
@@ -540,7 +626,7 @@ private fun WelcomeStep(
                         horizontalArrangement = Arrangement.Center,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        if (onInvited != null) QuietLink("I was invited", Icons.Outlined.Group, onInvited, spoken = "I was invited to share")
+                        if (onInvited != null) QuietLink("Join a Shared Space", Icons.Outlined.QrCodeScanner, onInvited, spoken = "Join someone’s Shared Space with their code")
                         // No separator glyph: when the row wraps (large text) one would be left dangling.
                         if (onInvited != null && onRestoreFile != null) Spacer(Modifier.width(Spacing.sm))
                         if (onRestoreFile != null) QuietLink("Restore a backup", Icons.Outlined.UploadFile, onRestoreFile, spoken = "Restore a backup file")
@@ -652,8 +738,8 @@ internal fun RestoreFlow(
                     if (invited) {
                         StepTitle(
                             "Sign in to join",
-                            "Use the Google or email account your invitation was sent to. You’ll see the invitation right " +
-                                "after — nothing is shared until you accept it.",
+                            "Use the Google or email account you want to share with. You’ll see whose Shared Space it is " +
+                                "right after — nothing is shared until they let you in.",
                         )
                     } else {
                         StepTitle("Sign in to your account", "Use the same Google or email account as on your old phone.")
@@ -712,10 +798,9 @@ internal fun RestoreFlow(
                     LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento")
                     Spacer(Modifier.height(Spacing.md))
                     if (invited) StepTitle(
-                        "No invitation for this account yet",
-                        "${signedInEmail?.takeIf { it.isNotEmpty() } ?: "This account"} has no invitation waiting. Ask the " +
-                            "person who invited you to check the email address, or set Lucento up as your own for now — an " +
-                            "invitation that arrives later shows up on Home.",
+                        "Set up your own for now",
+                        "${signedInEmail?.takeIf { it.isNotEmpty() } ?: "This account"} hasn’t joined a Shared Space yet. Set " +
+                            "Lucento up as your own for now — you can scan someone’s code later in Settings › Lucento Shared.",
                     ) else StepTitle(
                         "Nothing to restore yet",
                         "${signedInEmail?.takeIf { it.isNotEmpty() } ?: "This account"} has no wallets, spending categories, " +

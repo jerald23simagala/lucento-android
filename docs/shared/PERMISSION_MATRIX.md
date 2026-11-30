@@ -37,6 +37,9 @@ role words are the internal model. Legend for **Enforced by** (first mechanism i
 | Create a Shared Space | ✔ | ✘ | RPC `create_shared_space` (refused for a Partner), role trigger |
 | Invite a Partner | ✔ | ✘ | RPC `create_space_invite` (caller owns a space; members + pending invitations below `max_partners` — hardcoded 1, the future entitlement hook) |
 | Withdraw a pending invitation | ✔ | ✘ | RPC `revoke_space_invite` (own pending invitation) |
+| Show an invite code (QR / link) | ✔ | ✘ | RPC `create_space_join_code` (caller owns a space; a free place); `withdraw_space_join_code` |
+| Ask to join with a code | — | (anyone signed in, verified email) | RPC `request_to_join_space` (not a Partner, own space empty, a free place); `cancel_join_request`. Asking shares nothing |
+| Let someone in, or turn them away | ✔ | ✘ | RPC `admit_join_request` (the only way a code leads to membership; all `accept_space_invite` checks on the person asking) / `turn_away_join_request` (the code is withdrawn) |
 | See invitation status | ✔ | own invite only | RLS select (owner sees own invites; invitee sees pending invites addressed to their verified email) |
 | Accept or decline an invitation | — | ✔ (when invited) | RPC `accept_space_invite` / `decline_space_invite` (verified email match, unexpired, pending, both sides free) |
 | Remove the Partner | ✔ | ✘ | RPC `remove_space_partner` |

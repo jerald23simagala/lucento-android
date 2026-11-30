@@ -148,7 +148,8 @@ internal fun SettingsHub(current: SettingsUiState, onOpenPage: (SettingsPage) ->
         Spacer(Modifier.height(Spacing.md))
         Text(
             "Set in Plus Jakarta Sans, licensed under the SIL Open Font License 1.1. Text recognition by Google ML Kit (on-device). " +
-                "Animations play with Airbnb Lottie (Apache License 2.0); the Sun and Moon, illustrations and motion are original to Lucento.",
+                "Animations play with Airbnb Lottie (Apache License 2.0); Lucento Shared’s QR codes are drawn with ZXing (Apache " +
+                "License 2.0) and read by Google’s code scanner. The Sun and Moon, illustrations and motion are original to Lucento.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

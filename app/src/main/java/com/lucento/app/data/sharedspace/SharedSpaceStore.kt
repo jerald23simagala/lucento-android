@@ -32,6 +32,13 @@ data class SharedSpaceCache(
     val dismissedInvitations: Set<String> = emptySet(),
     /** Shown once, in onboarding, after the shared ledger left this phone. */
     val notice: SpaceNotice? = null,
+    /**
+     * A Lucento Shared code opened or scanned on this phone and not yet acted on (docs/shared/JOIN_CODES.md). Kept here so
+     * it survives signing in, and cleared once the person asks to join with it or sets it aside.
+     */
+    val pendingJoinCode: String? = null,
+    /** The request this phone asked with: once it's let in, this phone switches by itself while it waits on screen. */
+    val askedHere: String? = null,
 )
 
 /** Why the shared ledger left this phone, for onboarding. [unsyncedLost]: changes made here never reached the space. */
@@ -64,6 +71,8 @@ interface SharedSpaceStore {
     suspend fun rememberName(id: String, name: String)
     suspend fun dismissInvitation(id: String)
     suspend fun setNotice(notice: SpaceNotice?)
+    suspend fun setPendingJoinCode(code: String?)
+    suspend fun setAskedHere(requestId: String?)
     /** Forgets the space (snapshot and names) when the ledger switches; invitations dismissed and the notice stay. */
     suspend fun clearSpace()
     /** Forgets everything — for a different account signing in, or signing out: nothing here belongs to the next one. */
@@ -85,6 +94,8 @@ class DataStoreSharedSpaceStore(private val context: Context) : SharedSpaceStore
         val names = stringPreferencesKey("known_names")
         val dismissed = stringSetPreferencesKey("dismissed_invitations")
         val notice = stringPreferencesKey("notice")
+        val pendingCode = stringPreferencesKey("pending_join_code")
+        val askedHere = stringPreferencesKey("asked_here")
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -99,6 +110,8 @@ class DataStoreSharedSpaceStore(private val context: Context) : SharedSpaceStore
                 knownNames = p[Keys.names]?.let { runCatching { json.decodeFromString(namesSerializer, it) }.getOrNull() }.orEmpty(),
                 dismissedInvitations = p[Keys.dismissed].orEmpty(),
                 notice = p[Keys.notice]?.let(::decodeNotice),
+                pendingJoinCode = p[Keys.pendingCode],
+                askedHere = p[Keys.askedHere],
             )
         }
 
@@ -124,6 +137,14 @@ class DataStoreSharedSpaceStore(private val context: Context) : SharedSpaceStore
 
     override suspend fun setNotice(notice: SpaceNotice?) {
         context.sharedSpaceDataStore.edit { if (notice == null) it.remove(Keys.notice) else it[Keys.notice] = encodeNotice(notice) }
+    }
+
+    override suspend fun setPendingJoinCode(code: String?) {
+        context.sharedSpaceDataStore.edit { if (code == null) it.remove(Keys.pendingCode) else it[Keys.pendingCode] = code }
+    }
+
+    override suspend fun setAskedHere(requestId: String?) {
+        context.sharedSpaceDataStore.edit { if (requestId == null) it.remove(Keys.askedHere) else it[Keys.askedHere] = requestId }
     }
 
     override suspend fun clearSpace() {
@@ -167,6 +188,14 @@ class InMemorySharedSpaceStore(initial: SharedSpaceCache = SharedSpaceCache()) :
 
     override suspend fun setNotice(notice: SpaceNotice?) {
         state.value = state.value.copy(notice = notice)
+    }
+
+    override suspend fun setPendingJoinCode(code: String?) {
+        state.value = state.value.copy(pendingJoinCode = code)
+    }
+
+    override suspend fun setAskedHere(requestId: String?) {
+        state.value = state.value.copy(askedHere = requestId)
     }
 
     override suspend fun clearSpace() {

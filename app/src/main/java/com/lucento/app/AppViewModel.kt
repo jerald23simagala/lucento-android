@@ -211,6 +211,13 @@ class AppViewModel(
     val spacePrompt: StateFlow<com.lucento.app.data.sharedspace.SpacePrompt?> =
         (sharedSpace?.prompt ?: flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /**
+     * Lucento Shared: a code opened or scanned on this phone and not yet acted on (docs/shared/JOIN_CODES.md). LucentoRoot
+     * opens Lucento Shared for it once the person is past onboarding; onboarding takes it before that.
+     */
+    val pendingJoinCode: StateFlow<String?> =
+        (sharedSpace?.pendingJoinCode ?: flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private var spaceRefresh: kotlinx.coroutines.Job? = null
 
     init {

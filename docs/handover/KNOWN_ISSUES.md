@@ -15,6 +15,34 @@ resolved items are kept at the bottom for traceability.
 | **Unverified** | Not checked |
 | **Blocked** | Attempted, but denied by permissions or tooling |
 
+## Lucento Shared invite codes (2026-11-30, `feature/shared-qr-invite`)
+
+- **QR-K1 (Code-only until the two-phone test).** Not yet seen end to end with two signed-in accounts: it needs the
+  migration on lucento-test (Mission Control OT-70) and the owner's two-phone run (OT-72, TWO_DEVICE_TEST.md §1–2, §8).
+  The server side is covered by 46 SQL checks and the app by JVM tests and `JoinCodeScreensTest` (rendered cards, the QR
+  read back from the screen).
+- **QR-K2 (Code-only).** Android opens Lucento straight from a scanned link only once www.lucentoapp.com publishes
+  `/.well-known/assetlinks.json` with the Play app-signing SHA-256 (OT-71). Until then the link opens lucentoapp.com/join,
+  whose Open in Lucento button opens the app. Debug builds (`com.lucento.app.debug`) are never verified: test them with
+  the in-app scanner, or `adb shell am start -a android.intent.action.VIEW -d "https://www.lucentoapp.com/join#<code>"
+  com.lucento.app.debug`.
+- **QR-K3 (Inferred).** Google's code scanner needs Google Play services and downloads its module the first time (a
+  connection once). Without it the button says the scanner can't open and suggests asking for the link.
+- **QR-K4 (Code-only).** Someone new with an email invitation from an older app version reaches it only through "I
+  already have Lucento" (the welcome's invited link now scans codes), which signs in to existing email accounts (Google
+  creates one). Affects testers only: new versions can't send email invitations.
+- **QR-K5 (Code-only).** Ended codes aren't listed (the Owner's history lists email invitations only), and there is no
+  deferred deep link: after installing from the /join page the person scans or taps again (NEXT_TASKS LS-10).
+- **QR-K7 (Code-only).** An older app version can still send an email invitation while a code is out, or accept one
+  while its account has a code out with people waiting; nothing exceeds the Partner limit (admission withdraws a waiting
+  invitation), but in the second case the account's space closes and the people waiting see their request disappear
+  without a reason. Testers only.
+- **QR-K8 (Not tested).** The admission races (two admits into one space, admit against cancel or a new code) are
+  reasoned through and locked like `accept_space_invite`, but `tools/sql-verify/concurrency.mjs` has no Shared Space
+  races yet (NEXT_TASKS LS-10).
+- **QR-K6 (By design).** While a code or a waiting request is on screen and the app is in front, the screen asks the
+  server every 4 s for about five minutes, then every 15 s; the code screen stays bright and awake for five minutes.
+
 ## Wide windows: rail and two panes (2026-11-26, `feature/foldable-split`)
 
 - **WW-1 (Code-only, older than this work).** Folding, unfolding, rotating or resizing recreates the activity (the

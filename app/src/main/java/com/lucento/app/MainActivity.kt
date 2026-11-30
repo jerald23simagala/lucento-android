@@ -77,6 +77,18 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         widgetLaunchFrom(intent)?.let(WidgetLaunches::offer)
+        takeJoinLink(intent)
+    }
+
+    /**
+     * A Lucento Shared code's link (docs/shared/JOIN_CODES.md), from a scanned QR code or a shared message: the code is
+     * kept, and Lucento Shared (or onboarding, on a new phone) takes the person to asking to join. Nothing is sent yet.
+     */
+    private fun takeJoinLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val code = com.lucento.app.domain.JoinLink.codeFrom(intent.dataString) ?: return
+        val container = (application as LucentoApplication).container
+        lifecycleScope.launch { container.sharedSpace.offerJoinCode(code) }
     }
 
     /** Opens the system prompt; when the phone no longer has any screen lock, the app lock turns itself off. */
@@ -119,6 +131,8 @@ class MainActivity : FragmentActivity() {
         window.drawEdgeToEdge(darkTheme = resources.configuration.isSystemDark)
         // A home-screen widget tap (feature/widget) says where to go, once: a rotation or a restored task isn't a new tap.
         if (savedInstanceState == null) widgetLaunchFrom(intent)?.let(WidgetLaunches::offer)
+        // Opened from a Lucento Shared code's link: once, like a widget tap.
+        if (savedInstanceState == null) takeJoinLink(intent)
 
         setContent {
             val state by appViewModel.uiState.collectAsStateWithLifecycle()

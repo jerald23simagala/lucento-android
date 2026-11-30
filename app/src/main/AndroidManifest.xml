@@ -70,6 +70,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Lucento Shared codes (docs/shared/JOIN_CODES.md): the Owner's QR code or shared link opens Lucento at the
+                 invitation. Android verifies the site against https://www.lucentoapp.com/.well-known/assetlinks.json;
+                 unverified, the link opens lucentoapp.com/join, whose Open in Lucento button comes here. The code (after
+                 "#", or "?code=" from that button) only lets someone ask to join: the Owner decides who gets in. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.lucentoapp.com" />
+                <data android:path="/join" />
+                <data android:path="/join/" />
+            </intent-filter>
         </activity>
 
         <!-- Shares one cached receipt photo with the camera app during capture; deleted after reading. -->

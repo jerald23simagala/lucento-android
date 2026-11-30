@@ -51,10 +51,24 @@ sealed interface SpacePrompt {
         override val key: String get() = invitation.id
     }
 
-    /** The account joined on another phone; this phone still shows the person's own ledger. */
-    data class JoinedElsewhere(val ownerId: String, val ownerName: String) : SpacePrompt {
+    /**
+     * The account is a Partner, but this phone still shows the person's own ledger: they joined on another phone, or
+     * ([letIn]) the Owner let in the request this phone made while it wasn't waiting on screen.
+     */
+    data class JoinedElsewhere(val ownerId: String, val ownerName: String, val letIn: Boolean = false) : SpacePrompt {
         override val key: String get() = "space:$ownerId"
     }
+
+    /** On the Owner's phone: someone asked to join with the Owner's code (docs/shared/JOIN_CODES.md). */
+    data class Asking(val request: JoinRequest) : SpacePrompt {
+        override val key: String get() = "request:${request.id}"
+    }
+}
+
+/** What a scanned or opened code leads to. */
+sealed interface CodeCheck {
+    data class Found(val preview: JoinCodePreview) : CodeCheck
+    data class Failed(val code: String) : CodeCheck
 }
 
 sealed interface JoinResult {
@@ -144,6 +158,82 @@ class SharedSpaceRepository(
 
     suspend fun setMyName(name: String): SpaceActionResult = act { it.setMyLabel(name.trim().take(MAX_LABEL)) }
 
+    // ---------------------------------------------------------------- the Owner's code (docs/shared/JOIN_CODES.md)
+
+    /** A code to show as a QR code or send as a link. It replaces any earlier code and email invitation. */
+    suspend fun createJoinCode(): SpaceActionResult = act { it.createJoinCode() }
+
+    suspend fun withdrawJoinCode(): SpaceActionResult = act { it.withdrawJoinCode() }
+
+    /** Lets the person asking in: on the server, membership and the used code are written together. */
+    suspend fun admit(requestId: String): SpaceActionResult = act { it.admitRequest(requestId) }
+
+    /**
+     * "Not them": the request is turned away and the code stops working, since it reached someone the Owner didn't mean
+     * to invite. A new code follows straight away so the Owner can carry on; without one (offline, or the plan lapsed)
+     * the page offers to make it.
+     */
+    suspend fun turnAway(requestId: String): SpaceActionResult = act { remote ->
+        remote.turnAwayRequest(requestId)
+        try {
+            remote.createJoinCode()
+        } catch (e: SharedSpaceException) {
+            // The turn-away itself is done; the page shows "Show invite code" when no code works.
+        }
+    }
+
+    // ---------------------------------------------------------------- the person with a code
+
+    /** A code opened or scanned on this phone that hasn't been acted on yet. */
+    val pendingJoinCode: Flow<String?> = store.cache.map { it.pendingJoinCode }.distinctUntilChanged()
+
+    /** A code arrived (a link opened, or a QR code scanned). Kept until the person asks with it or sets it aside. */
+    suspend fun offerJoinCode(code: String) {
+        if (com.lucento.app.domain.JoinLink.isCode(code)) store.setPendingJoinCode(code)
+    }
+
+    suspend fun setJoinCodeAside() = store.setPendingJoinCode(null)
+
+    /** Whose Shared Space [code] leads to. Nothing is asked or written. */
+    suspend fun checkCode(code: String): CodeCheck {
+        val r = remote ?: return CodeCheck.Failed(SharedSpaceException.UNAVAILABLE)
+        return try {
+            CodeCheck.Found(r.peekJoinCode(code))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SharedSpaceException) {
+            CodeCheck.Failed(e.code)
+        }
+    }
+
+    /**
+     * Asks to join with [code] under [myName]. Nothing is shared until the Owner lets this account in; this phone
+     * remembers that it asked, so it can switch by itself once that happens while the person waits on screen.
+     */
+    suspend fun askToJoin(code: String, myName: String): SpaceActionResult {
+        val r = remote ?: return SpaceActionResult.Failed(SharedSpaceException.UNAVAILABLE)
+        return try {
+            val request = r.requestToJoin(code, myName.trim().take(MAX_LABEL))
+            store.setAskedHere(request.id)
+            store.setPendingJoinCode(null)
+            refresh()
+            SpaceActionResult.Done
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SharedSpaceException) {
+            SpaceActionResult.Failed(e.code)
+        }
+    }
+
+    suspend fun cancelRequest(requestId: String): SpaceActionResult {
+        val result = act { it.cancelRequest(requestId) }
+        if (result == SpaceActionResult.Done && store.current().askedHere == requestId) store.setAskedHere(null)
+        return result
+    }
+
+    /** An ended request (turned away, or its code stopped working) was read: it isn't mentioned again. */
+    suspend fun acknowledgeRequest(requestId: String) = store.dismissInvitation("request:$requestId")
+
     // ---------------------------------------------------------------- the invited person
 
     suspend fun decline(inviteId: String): SpaceActionResult = act { it.declineInvite(inviteId) }
@@ -219,6 +309,9 @@ class SharedSpaceRepository(
     private suspend fun enterSpace(ownerId: String, ownerName: String) {
         store.clearSpace()
         store.rememberName(ownerId, ownerName)
+        // Whatever this phone was asking for or holding is settled: it holds a space now.
+        store.setAskedHere(null)
+        store.setPendingJoinCode(null)
         transitions.joinSpace(ownerId)
         refresh()
     }
@@ -299,11 +392,18 @@ class SharedSpaceRepository(
             if (partnerOf != null) return null
             val snapshot = cache.snapshot ?: return null
             val candidates = if (snapshot.role == SpaceRole.PARTNER) {
-                listOfNotNull(snapshot.ownerId?.let { SpacePrompt.JoinedElsewhere(it, snapshot.ownerName) })
+                listOfNotNull(snapshot.ownerId?.let { SpacePrompt.JoinedElsewhere(it, snapshot.ownerName, letIn = letInHere(cache)) })
             } else {
-                snapshot.received.map { SpacePrompt.Invitation(it) }
+                // Someone asking to join comes first: they may be standing next to the Owner.
+                snapshot.joinRequests.map { SpacePrompt.Asking(it) } + snapshot.received.map { SpacePrompt.Invitation(it) }
             }
             return candidates.firstOrNull { it.key !in cache.dismissedInvitations }
+        }
+
+        /** The Owner let in the request this phone made (rather than the account joining on another phone). */
+        internal fun letInHere(cache: SharedSpaceCache): Boolean {
+            val asked = cache.askedHere ?: return false
+            return cache.snapshot?.myRequests?.any { it.id == asked && it.status == JoinRequestStatus.ADMITTED } == true
         }
 
         internal fun accessFor(partnerOf: String?, cache: SharedSpaceCache): SharedAccess {

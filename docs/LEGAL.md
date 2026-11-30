@@ -46,6 +46,14 @@ Google accounts get no metadata, because their consent is given by continuing.
   other apps on a tap, and a support email starts with the app version, Android version and phone model, which the
   person can delete. Not a new Lucento network path. The website's `legal.ts` is regenerated with this release.
 
+- Version 2026-11-30: Lucento Shared invitations are codes, shown as a QR code or sent as a link
+  (docs/shared/JOIN_CODES.md). The policy says what each side sees before and after someone is let in (the person asking
+  shares their chosen name and account email with the owner; before that they see the owner's name and part of the
+  owner's email), that a code works for seven days and requests are kept with the Shared Space, and that "Scan their
+  code" uses Google's code scanner in Play services (downloaded on first use; diagnostics as for the document scanner).
+  Not a new Lucento network path: the same signed-in Lucento Shared calls. The website's `legal.ts` is regenerated with
+  the release. Held PR #164 (Gemini paid tier) also changes `VERSION`: whichever merges second takes a later date.
+
 ## Keeping the website in step
 
 The website's `/privacy` and `/terms` are generated from this file:

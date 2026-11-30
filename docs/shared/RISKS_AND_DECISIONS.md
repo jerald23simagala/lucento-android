@@ -23,7 +23,10 @@ Revised 2026-11-05. Decisions the owner has already made in the revision brief a
    release; the existing 30-day local tombstone window is bookkeeping, not a user-facing undo.
 4. **Invitation is addressed, not bearer.** No token exists to leak; acceptance requires a session whose
    verified email matches (the RPC also checks `email_confirmed_at`, so a future relaxation of the project's
-   confirm-email setting cannot weaken it).
+   confirm-email setting cannot weaken it). **Since 2026-11-30 (§G.12) invitations are codes**, and the property holds
+   differently: a code lets an account with a verified email *ask*, and access is granted only by the Owner's own
+   `admit_join_request` for an account the Owner can see. A leaked code queues at most five requests, and "Not them"
+   retires it.
 5. **Partner write surface** is exactly: insert/update (incl. soft delete) on `transactions` within the
    environment, own label on the membership row, deleting the membership row (leave), `accept_space_invite`.
    Everything else is absent by policy, not rejected by trigger.
@@ -185,6 +188,12 @@ Shared Space deletion (C.8); any website functionality; any change to the sync e
     if they leave. What was built instead: an indicator for both people once someone has joined (a small "Shared" pill
     on the profile button of every primary screen, and a Lucento Shared row in the profile menu). When gating arrives, entitlement checks on a Partner's phone should read the Owner's plan (the
     space id is the Owner's id), and a family tier is a `lucento_private.max_partners()` change.
+
+12. **Invite codes instead of typed emails (owner, 2026-11-30; docs/shared/JOIN_CODES.md).** The Owner shows a QR code
+    or sends a link; whoever scans asks to join; the Owner lets them in (or "Not them", which replaces the code). Chosen
+    over "scan and join at once" (a forwarded code would show a stranger the whole ledger) and over keeping the email
+    field beside it (silent mismatches when the person signs in with another address). Lucento got its own Scan button
+    (Google's code scanner in Play services; no camera permission). Email invitations already sent keep working.
 
 ## H. Open items
 
