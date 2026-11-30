@@ -62,6 +62,7 @@ import com.lucento.app.core.designsystem.component.InstitutionAvatar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.Role
+import com.lucento.app.core.money.Money
 import com.lucento.app.core.money.MoneyFormatter
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.text.SpanStyle
@@ -103,9 +104,14 @@ fun WalletCard(
     cycle: CardCycle? = null,
     loan: LoanProgress? = null,
     today: LocalDate = LocalDate.now(),
+    /**
+     * What a loan or receivable started from when it isn't just its opening balance: the opening balance plus what was
+     * borrowed or lent since ([com.lucento.app.domain.LoanMath.principal]), for "Owed at start" / "Lent at start".
+     */
+    startedAt: Money? = null,
 ) {
     if (institution != null) {
-        InstitutionWalletCard(wallet, institution, movements, modifier, cycle, loan, today)
+        InstitutionWalletCard(wallet, institution, movements, modifier, cycle, loan, today, startedAt)
         return
     }
     val face = LucentoTheme.extendedColors.walletCard(wallet.type)
@@ -131,24 +137,40 @@ fun WalletCard(
                     Modifier.fillMaxWidth().heightIn(min = minHeight).padding(Spacing.lg),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) {
-                            NameWithRate(
-                                wallet,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = ink,
-                                modifier = Modifier.semantics(mergeDescendants = true) { heading() },
-                            )
-                            Text(
-                                "${wallet.currencyCode} · ${MoneyFormatter.currencyName(wallet.currencyCode)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    val markStyle = typeMarkLabelStyle()
+                    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        // The type's word ("BANK ACCOUNT") gives way to its icon alone when the name's longest word couldn't
+                        // fit beside it, so the name never breaks mid-word at large text (TR5-5: "Everyd/ay bank" at 200 %).
+                        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        val room = constraints.maxWidth
+                        val showLabel = androidx.compose.runtime.remember(wallet.name, wallet.type, room, titleStyle, markStyle) {
+                            val word = wallet.name.split(' ').maxOfOrNull { measurer.measure(it, titleStyle, softWrap = false, maxLines = 1).size.width } ?: 0
+                            val label = measurer.measure(wallet.type.label.uppercase(), markStyle, softWrap = false, maxLines = 1).size.width
+                            val mark = maxOf(label, with(density) { 36.dp.roundToPx() })
+                            word + with(density) { Spacing.sm.roundToPx() } + mark <= room
                         }
-                        Spacer(Modifier.width(Spacing.sm))
-                        TypeMark(wallet.displayIcon, wallet.type.label, ink)
+                        Row(verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1f)) {
+                                NameWithRate(
+                                    wallet,
+                                    style = titleStyle,
+                                    color = ink,
+                                    modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+                                )
+                                Text(
+                                    "${wallet.currencyCode} · ${MoneyFormatter.currencyName(wallet.currencyCode)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = muted,
+                                    maxLines = if (large) 2 else 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(Modifier.width(Spacing.sm))
+                            TypeMark(wallet.displayIcon, wallet.type.label, ink, showLabel = showLabel)
+                        }
                     }
 
                     Column {
@@ -176,7 +198,7 @@ fun WalletCard(
                         Spacer(Modifier.size(Spacing.sm))
                     }
 
-                    CardFooter(wallet, movements, muted, ink, cycle, loan, today)
+                    CardFooter(wallet, movements, muted, ink, cycle, loan, today, startedAt)
                 }
             }
         }
@@ -189,7 +211,16 @@ fun WalletCard(
  * a debt's monthly amortization or the movement count. The yearly rate sits in the title ([NameWithRate]).
  */
 @Composable
-private fun CardFooter(wallet: Wallet, movements: Int, muted: Color, ink: Color, cycle: CardCycle?, loan: LoanProgress?, today: LocalDate) {
+private fun CardFooter(
+    wallet: Wallet,
+    movements: Int,
+    muted: Color,
+    ink: Color,
+    cycle: CardCycle?,
+    loan: LoanProgress?,
+    today: LocalDate,
+    startedAt: Money?,
+) {
     val fmt = amountFormat()
     if (wallet.type.isValuedManually) {
         CardField("Valued", "By you, not by transactions", muted, ink)
@@ -225,14 +256,19 @@ private fun CardFooter(wallet: Wallet, movements: Int, muted: Color, ink: Color,
         return
     }
     Row(verticalAlignment = Alignment.Bottom) {
+        // Money borrowed or lent after it was added (a new loan's proceeds, tester round 2026-11-27) is what it started
+        // from, not its opening balance: the card says so in its label.
+        val grown = startedAt != null && startedAt != wallet.openingBalance
         CardField(
             when {
+                grown && wallet.type == WalletType.LOAN -> "Borrowed"
+                grown && wallet.type == WalletType.RECEIVABLE -> "Lent"
                 wallet.type.isLiability -> "Owed at start"
                 wallet.type == WalletType.RECEIVABLE -> "Lent at start"
                 wallet.type == WalletType.INVESTMENT -> "Starting value"
                 else -> "Opening balance"
             },
-            fmt.format(wallet.openingBalance),
+            fmt.format(startedAt ?: wallet.openingBalance),
             muted,
             ink,
             Modifier.weight(1f),
@@ -349,6 +385,7 @@ private fun InstitutionWalletCard(
     cycle: CardCycle?,
     loan: LoanProgress?,
     today: LocalDate,
+    startedAt: Money?,
 ) {
     val fmt = amountFormat()
     val card = institution.card
@@ -423,7 +460,7 @@ private fun InstitutionWalletCard(
                     BalanceBlock(wallet, label = label, loan = loan, muted = muted, ink = ink)
                     Spacer(Modifier.size(Spacing.md))
                 }
-                CardFooter(wallet, movements, muted, ink, cycle, loan, today)
+                CardFooter(wallet, movements, muted, ink, cycle, loan, today, startedAt)
             }
         }
     }
@@ -506,23 +543,25 @@ private fun TypeChip(type: WalletType, ink: Color, label: String = type.label, c
 
 /** The card network's place: the wallet type's glyph above its name in small capitals. */
 @Composable
-private fun TypeMark(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, ink: Color) {
+private fun TypeMark(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, ink: Color, showLabel: Boolean = true) {
     Column(horizontalAlignment = Alignment.End) {
         Box(
             Modifier.size(36.dp).background(ink.copy(alpha = 0.14f), RoundedCornerShape(50)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            // Without its word beside it, the icon says the type to TalkBack instead.
+            Icon(icon, contentDescription = if (showLabel) null else label, tint = ink, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.size(Spacing.xxs))
-        Text(
-            label.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, fontWeight = FontWeight.Bold),
-            color = ink,
-            maxLines = 1,
-        )
+        if (showLabel) {
+            Spacer(Modifier.size(Spacing.xxs))
+            Text(label.uppercase(), style = typeMarkLabelStyle(), color = ink, maxLines = 1)
+        }
     }
 }
+
+/** The type mark's word under its icon, as a card's network name sits under its logo. */
+@Composable
+private fun typeMarkLabelStyle() = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
 
 
 /**
@@ -643,6 +682,45 @@ private data class CardFigure(val label: String, val money: com.lucento.app.core
 private fun CardFigures(figures: List<CardFigure>, muted: Color, ink: Color) {
     if (figures.isEmpty()) return
     val labelStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = Spacing.sm
+        val columnPx = with(density) { ((maxWidth - gap * (figures.size - 1)) / figures.size).roundToPx() }
+        val labels = figures.map { it.label.uppercase() }
+        // A word wider than its column would break mid-word (TR5-5: "PRINCIP/AL" at 200 % text), so the figures go one
+        // per line instead: the label on the left and its amount on the right, or under it when they can't share a line.
+        val fits = androidx.compose.runtime.remember(labels, columnPx, labelStyle) {
+            labels.all { label -> label.split(' ').all { word -> measurer.measure(word, labelStyle, softWrap = false, maxLines = 1).size.width <= columnPx } }
+        }
+        if (fits) {
+            CardFiguresGrid(figures, labelStyle, muted, ink)
+        } else {
+            CardFiguresStacked(figures, labelStyle, muted, ink)
+        }
+    }
+}
+
+/** The figures one per line, for text too large for the grid's columns. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardFiguresStacked(figures: List<CardFigure>, labelStyle: androidx.compose.ui.text.TextStyle, muted: Color, ink: Color) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        figures.forEach { figure ->
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(figure.label.uppercase(), style = labelStyle, color = muted)
+                Column(horizontalAlignment = Alignment.End) {
+                    MoneyText(money = figure.money, style = AmountStyles.row, color = ink, fractionScale = 1f, minScale = 0.6f)
+                    figure.caption?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = muted) }
+                }
+            }
+        }
+    }
+}
+
+/** The figures as a small grid: labels in one row, amounts in the next, the last right-aligned like a card's expiry. */
+@Composable
+private fun CardFiguresGrid(figures: List<CardFigure>, labelStyle: androidx.compose.ui.text.TextStyle, muted: Color, ink: Color) {
     @Composable
     fun Cells(content: @Composable (CardFigure, Modifier, Boolean) -> Unit, alignment: Alignment.Vertical) {
         Row(verticalAlignment = alignment, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {

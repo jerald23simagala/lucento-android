@@ -62,6 +62,31 @@
 | OT-42 | **Set up Mission Control › Tasks**, your to-do list in Mission Control (`lucento-mission-control/DEPLOYMENT.md` part K, click by click): paste `docs/mission-control/APPLY_TASKS.sql` (it carries auto-posting's database part too; auto-posting stays off), then `VERIFY_TASKS.sql`; make the tasks key with `select mc.rotate_ingest_secret('tasks');` and give it to Claude's tool (in lucento-studio: `node mission-control/tasks.mjs setup --env TEST --url https://lucento-mission-control.vercel.app`); tell Claude "Tasks key saved" | **Done 2026-11-21** (Manila): the owner pasted APPLY_TASKS.sql and VERIFY_TASKS.sql into lucento-test and saved the tasks key; Claude's tool accepted it (`tasks.mjs check`) and created the 18 tasks on the TEST console (14 to do, 4 waiting) | Every owner to-do now lives in Mission Control › Tasks with its full steps (OT-16, OT-25, OT-26, OT-28 to OT-32, OT-34, OT-37, OT-43 to OT-50); read them with `node mission-control/tasks.mjs status` in lucento-studio. This table is history |
 
 
+## Tester round 2026-11-27 — money received or lent (`feature/loan-proceeds`)
+
+Owner's choices (2026-11-27): a new loan's charges are spending on the loan, under a "Loan fees" category created
+automatically; receivables get the mirror (Money lent, the account the money came from).
+
+- **TR5-1 Phone check** after the release that carries this branch. Add a loan with Money received and charges. Check
+  that the account rose by the proceeds, the loan owes the full amount, and its page shows Principal (or Borrowed) with
+  nothing paid yet. Check that this month's spending rose by the charges, under Loan fees. Then add a receivable with
+  Money lent and check that the account fell by it.
+- **TR5-2 Money received on an existing loan (not built).** A top-up recorded later in the composer (a transfer out of
+  the loan) counts as principal, but charges typed with it count as fees (KNOWN_ISSUES TR5-K2). A "Record money
+  received" action on the loan's page could write both, linked, as the editor does at setup.
+- **TR5-3 Money received in another currency (not built).** The account must be in the debt's currency for now
+  (KNOWN_ISSUES TR5-K1).
+- **TR5-4 Typing what arrived — BUILT (owner: "proceed", 2026-11-30).** Money received has two fields, Amount received
+  and Charges: the person types whichever they know and the other is worked out from the amount owed.
+- **TR5-5 Design follow-ups — BUILT (owner: "proceed", 2026-11-30).** (a) The loan page's Principal section says
+  "+ adds to what you owe · − pays it down". (b) From 1.5× text a history row wraps: title and
+  subtitle on up to two lines each, the amount under them (every screen that lists transactions). (c) Every bottom sheet
+  stops below the status bar (`LucentoBottomSheet`), so a tall form no longer scrolls under the clock. (d) A card's
+  footer figures go one per line when a label's word can't fit its column, an account page's two action cards stack
+  from 1.5× text, and a card's type word ("BANK ACCOUNT") gives way to its icon alone when the name's longest word
+  couldn't fit beside it, so nothing breaks mid-word. (e) On a tinted field the account's tile is drawn on the surface
+  colour, so it stays visible. (f) A switch row's icon sits beside its title.
+
 ## Wide windows — follow-ups (2026-11-26, `feature/foldable-split`)
 
 1. Done: the owner merged PR #158 (2026-11-26). Owner, with the first release built after #158 (not before: 0.5.20

@@ -89,6 +89,11 @@ fun TransactionRow(
         ).joinToString(" · ")
     }
 
+    // From 1.5x text the row wraps instead of cutting every line to one ("Loan pr…" at 200 %; TR5-5).
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+    @Composable
+    fun Amount(alignment: Alignment.Horizontal) =
+        TransactionAmount(transaction, isTransfer, perspectiveOfWallet, owedPerspective, trailingCaption, alignment)
     Row(
         modifier
             .fillMaxWidth()
@@ -108,7 +113,7 @@ fun TransactionRow(
                 horizontal = if (dense) Spacing.md else 0.dp,
                 vertical = if (dense) Spacing.xs + Spacing.xxs else Spacing.sm,
             ),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (large) Alignment.Top else Alignment.CenterVertically,
     ) {
         CategoryTile(category = category, type = transaction.type, size = if (dense) 36.dp else Sizes.iconTile)
         Spacer(Modifier.width(if (dense) Spacing.md - Spacing.xxs else Spacing.md))
@@ -116,7 +121,7 @@ fun TransactionRow(
             Text(
                 title,
                 style = if (dense) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                maxLines = if (large) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotEmpty()) {
@@ -124,52 +129,71 @@ fun TransactionRow(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = if (large) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (large) Amount(Alignment.Start)
         }
-        Spacer(Modifier.width(Spacing.md))
-        Column(horizontalAlignment = Alignment.End) {
-            val unsigned = isTransfer && !perspectiveOfWallet
-            val shown = if (owedPerspective) -transaction.signedAmount else transaction.signedAmount
-            when {
-                unsigned -> AmountText(
-                    money = transaction.amount,
-                    style = AmountStyles.row,
-                    signed = false,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> AmountText(
-                    money = shown,
-                    style = AmountStyles.row,
-                    showPlus = true,
-                    color = when (amountInk(transaction.type, owedPerspective)) {
-                        AmountInk.POSITIVE -> LucentoTheme.extendedColors.positive
-                        AmountInk.NEGATIVE -> LucentoTheme.extendedColors.negative
-                        AmountInk.MUTED -> MaterialTheme.colorScheme.onSurfaceVariant
-                        AmountInk.NEUTRAL -> MaterialTheme.colorScheme.onSurface
-                    },
-                )
-            }
-            // Multicurrency: a movement in another currency shows its main-currency value under it, signed the same way.
-            com.lucento.app.feature.fx.LocalFxDisplay.current
-                .value(transaction, sign = if (unsigned) 0 else if (shown.isNegative) -1 else 1)
-                ?.let { com.lucento.app.core.designsystem.component.EquivalentAmount(it, signed = !unsigned) }
-            if (trailingCaption != null) {
-                Text(
-                    trailingCaption,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+        if (!large) {
+            Spacer(Modifier.width(Spacing.md))
+            Amount(Alignment.End)
         }
     }
 }
 
 /** Which ink a history amount takes. Colour only reinforces the sign, which is always shown. */
 enum class AmountInk { POSITIVE, NEGATIVE, MUTED, NEUTRAL }
+
+/**
+ * The row's amount, its main-currency value and the caption beside it ([TransactionRow]): on the right at normal sizes,
+ * under the text from 1.5x text.
+ */
+@Composable
+private fun TransactionAmount(
+    transaction: Transaction,
+    isTransfer: Boolean,
+    perspectiveOfWallet: Boolean,
+    owedPerspective: Boolean,
+    trailingCaption: String?,
+    alignment: Alignment.Horizontal,
+) {
+    Column(horizontalAlignment = alignment) {
+        val unsigned = isTransfer && !perspectiveOfWallet
+        val shown = if (owedPerspective) -transaction.signedAmount else transaction.signedAmount
+        when {
+            unsigned -> AmountText(
+                money = transaction.amount,
+                style = AmountStyles.row,
+                signed = false,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> AmountText(
+                money = shown,
+                style = AmountStyles.row,
+                showPlus = true,
+                color = when (amountInk(transaction.type, owedPerspective)) {
+                    AmountInk.POSITIVE -> LucentoTheme.extendedColors.positive
+                    AmountInk.NEGATIVE -> LucentoTheme.extendedColors.negative
+                    AmountInk.MUTED -> MaterialTheme.colorScheme.onSurfaceVariant
+                    AmountInk.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+                },
+            )
+        }
+        // Multicurrency: a movement in another currency shows its main-currency value under it, signed the same way.
+        com.lucento.app.feature.fx.LocalFxDisplay.current
+            .value(transaction, sign = if (unsigned) 0 else if (shown.isNegative) -1 else 1)
+            ?.let { com.lucento.app.core.designsystem.component.EquivalentAmount(it, signed = !unsigned) }
+        if (trailingCaption != null) {
+            Text(
+                trailingCaption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
 
 /**
  * Income is positive and expenses negative. Transfers are muted (money only moved between the user's own accounts).

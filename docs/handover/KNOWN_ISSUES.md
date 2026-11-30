@@ -17,10 +17,10 @@ resolved items are kept at the bottom for traceability.
 
 ## Lucento Shared invite codes (2026-11-30, `feature/shared-qr-invite`)
 
-- **QR-K1 (Code-only until the two-phone test).** Not yet seen end to end with two signed-in accounts: it needs the
-  migration on lucento-test (Mission Control OT-70) and the owner's two-phone run (OT-72, TWO_DEVICE_TEST.md §1–2, §8).
-  The server side is covered by 46 SQL checks and the app by JVM tests and `JoinCodeScreensTest` (rendered cards, the QR
-  read back from the screen).
+- **QR-K1 (Code-only until the two-phone test).** Not yet seen end to end with two signed-in accounts: the migration is
+  on lucento-test and production (Mission Control OT-70, OT-73, done 2026-11-30 and checked read-only), and the owner's
+  two-phone run (OT-72, TWO_DEVICE_TEST.md §1–2, §8) comes with the release. The server side is covered by 57 SQL checks
+  and the app by JVM tests and `JoinCodeScreensTest` (rendered cards, the QR read back from the screen).
 - **QR-K2 (Code-only).** Android opens Lucento straight from a scanned link only once www.lucentoapp.com publishes
   `/.well-known/assetlinks.json` with the Play app-signing SHA-256 (OT-71). Until then the link opens lucentoapp.com/join,
   whose Open in Lucento button opens the app. Debug builds (`com.lucento.app.debug`) are never verified: test them with
@@ -42,6 +42,28 @@ resolved items are kept at the bottom for traceability.
   races yet (NEXT_TASKS LS-10).
 - **QR-K6 (By design).** While a code or a waiting request is on screen and the app is in front, the screen asks the
   server every 4 s for about five minutes, then every 15 s; the code screen stays bright and awake for five minutes.
+
+## Money received or lent when a debt is added (2026-11-27, `feature/loan-proceeds`)
+
+- **TR5-K1 One currency only (Code-only).** The account must be in the loan's or receivable's currency. Accounts in other
+  currencies stay listed in the picker, dimmed, with the reason. Money that arrived in another currency can be recorded
+  afterwards as a transfer between currencies in the composer, which asks for the amount received.
+- **TR5-K2 Charges are linked only at setup (Code-only).** Loan progress counts a release's charges as principal through
+  their key (`<transfer group>-charges`). Charges typed later in the composer have no such key, so they count as fees
+  (Interest & fees) and keep "Paid" lower by their amount until they are repaid.
+- **TR5-K3 Existing loans with money borrowed later (Verified by JVM tests).** Principal now also counts transfers out of a
+  loan, and into a receivable, recorded after it was added. A loan whose proceeds were recorded that way before this
+  change now shows them as Principal or Borrowed rather than its opening balance. This is the intended fix; nothing
+  stored changes.
+- **TR5-K4 Older app versions (Inferred).** A phone still on a version before this change (a Shared Space partner, or a
+  second phone not yet updated) shows a loan opened this way as Principal ₱0 and Paid ₱0, and its card as "Owed at start
+  ₱0". The amounts owed and every balance are right there too; only those start figures read low.
+- **TR5-K5 No undo as one (Code-only).** The proceeds and the charges are two ordinary rows. Taking a release back means
+  deleting the transfer and the charges row; until then the loan can't be deleted and its currency or type stays
+  locked. Deleting only the transfer leaves a loan that owes just the charges.
+- **TR5-K6 Another currency (Code-only).** A receivable's money takes the account's average value, so the rate typed for
+  the receivable doesn't value it. An account in another currency that never got a rate stays out of main-currency
+  totals while the debt is valued, which skews them, as any transfer from such an account does.
 
 ## Wide windows: rail and two panes (2026-11-26, `feature/foldable-split`)
 

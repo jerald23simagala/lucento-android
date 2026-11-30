@@ -52,7 +52,7 @@ Google accounts get no metadata, because their consent is given by continuing.
   owner's email), that a code works for seven days and requests are kept with the Shared Space, and that "Scan their
   code" uses Google's code scanner in Play services (downloaded on first use; diagnostics as for the document scanner).
   Not a new Lucento network path: the same signed-in Lucento Shared calls. The website's `legal.ts` is regenerated with
-  the release. Held PR #164 (Gemini paid tier) also changes `VERSION`: whichever merges second takes a later date.
+  the release. It also carries #164's Gemini paid-tier wording (that PR's 2026-11-27 text): one date, 2026-11-30, for both.
 
 ## Keeping the website in step
 
