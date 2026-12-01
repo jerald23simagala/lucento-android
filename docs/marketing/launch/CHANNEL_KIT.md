@@ -92,8 +92,8 @@ https://play.google.com/store/apps/details?id=com.lucento.app&referrer=utm_sourc
 | Lucento Shared invite (in the app) | `shared_invite` | `referral` |
 | Share Lucento, "Tell a friend about Lucento" (profile menu, Settings › Help & feedback) | `app_share` | `referral` |
 
-Share Lucento is built (0.5.20, docs/HELP_AND_FEEDBACK.md): it sends the plain website link until
-`LucentoLinks.PLAY_LISTING_PUBLIC` is turned on in a build, then the Play link tagged `app_share` / `referral` /
+Share Lucento is built (0.5.20, docs/HELP_AND_FEEDBACK.md): it sends the plain website link in builds before 0.5.22
+and, from 0.5.22 (the launch build, `LucentoLinks.PLAY_LISTING_PUBLIC`), the Play link tagged `app_share` / `referral` /
 `share_lucento`. The Shared invite's row is still reserved: its message has no link yet (NEXT_TASKS LS-7).
 
 Example, the TikTok bio before P-day:

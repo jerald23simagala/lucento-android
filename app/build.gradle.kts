@@ -116,8 +116,8 @@ android {
         applicationId = "com.lucento.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.5.21"
+        versionCode = 27
+        versionName = "0.5.22"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 

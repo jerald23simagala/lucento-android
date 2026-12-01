@@ -129,7 +129,7 @@ Settings, a walkthrough and store keywords. Owner's choices: a small 0.5.20 befo
 
 | # | Task | Priority | Notes |
 |---|---|---|---|
-| HF-1 | **Launch build:** flip `LucentoLinks.PLAY_LISTING_PUBLIC` (with the website's `playListed`): Share Lucento then sends the tagged Play link, and the rating card can be asked for | P0 at launch | One flag drives both; closed testers are never asked before it (TRUTH_RULES T25) |
+| HF-1 | **Launch build:** flip `LucentoLinks.PLAY_LISTING_PUBLIC` (with the website's `playListed`): Share Lucento then sends the tagged Play link, and the rating card can be asked for | **Built 2026-12-01 as 0.5.22 (version code 27, #175)**, ahead of Google's approval (owner). Left: the owner adds it to internal testing (not the closed test), then to Production once approved; the website's launch PR (`launch/play-listed`: `playListed`, the official Google Play badge) merges the day production is live | One flag drives both; closed testers are never asked before it (TRUTH_RULES T25), so 0.5.22 and later never go to the closed test before launch |
 | HF-2 | Regenerate the website's privacy text for version 2026-11-26 (`python tools/legal/export_legal.py ../lucento-website/src/data/legal.ts`) and deploy it with 0.5.20 | P1 | Website PR with the release |
 | HF-3 | Paste the new short descriptions (both listings) in Play Console | P1 | Owner task in Mission Control; texts in docs/play/PLAY_STORE_SUBMISSION.md §4 |
 | HF-4 | Draft PR #77 (Contact support form): rebase on this, so its Contact support page takes the email row's place in Help & feedback instead of a second "Help" section | P2 | Needs its database migrations and the owner's phone test, as before |
@@ -556,8 +556,8 @@ microphone) and 5 (an hourglass), and the cheer kept for the award. Next:
   shows as text. Don't copy another app's card designs (the tester's reference is a mood, not a template).
 - **Website**: `src/data/plans.ts` still lists "What your net worth is made of" as Pro, and `index.astro` mentions it;
   update both to the new Insights (donut, net worth over time) when this merges.
-- **Play listing public**: flip `LucentoLinks.PLAY_LISTING_PUBLIC` to true so "Share Lucento" sends the Play link
-  (tagged since 0.5.20) and the rating card can be asked for (HF-1).
+- **Play listing public**: done in 0.5.22, the launch build (HF-1): "Share Lucento" sends the Play link (tagged since
+  0.5.20) and the rating card can be asked for.
 - Ask Lucento PDFs print the website and Community links as text (PdfDocument can't add link annotations); viewers
   auto-link them.
 

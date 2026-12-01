@@ -87,7 +87,7 @@ class AppViewModelRatingCardTest {
         val vm = viewModel()
         assertFalse(vm.claimRatingCard(listingPublic = false))
         assertNull(preferences.preferences.first().ratingCardAskedAt)
-        // The default reads the build's flag, which stays off until the launch build.
+        // The default reads the build's flag (on from 0.5.22, the launch build); either way the result matches it.
         assertEquals(com.lucento.app.core.LucentoLinks.PLAY_LISTING_PUBLIC, vm.claimRatingCard())
     }
 
