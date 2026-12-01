@@ -1,9 +1,31 @@
 # Changelog
 
-> Current through 0.5.20 (version code 25, 2026-11-26). Each release lists what changed for people using the app, with
+> Current through 0.5.21 (version code 26, 2026-12-01). Each release lists what changed for people using the app, with
 > its pull request numbers; the tests and CI runs behind each change stay in `docs/handover/CURRENT_STATUS.md`. Work
 > merged between 2026-11-01 and the first Google Play build, 0.5.0 (version code 5), such as Lucento Pro, Lucento
 > Shared, wallets in other currencies, themes and Awards, is not itemised here; `CURRENT_STATUS.md` records it.
+
+## 0.5.21 (version code 26) — 2026-12-01
+
+- **Lucento Shared: invite with a QR code.** **Show invite code** in Lucento Shared shows a QR code. The other person
+  scans it with their phone's camera, or with **Scan their code** in Lucento (Google's scanner; Lucento needs no camera
+  permission), signs in and asks to join. You see their name and email and **Let them in**, after a confirmation, or
+  answer **Not them**, which turns them away and makes a new code. **Share as a link** sends the same code as a link.
+  Nothing is shared until you let someone in. Invitations already sent by email keep working; new ones are codes (#170).
+- On a new phone, **Join a Shared Space** on the welcome screen scans a code, and a code's link opens Lucento straight
+  at joining (#170).
+- **New loan: Money received** (optional): the account the money went into, what arrived and any charges kept on the
+  loan, with the account's balance before and after. Charges count as spending under "Loan fees"; a new receivable
+  records the money lent the same way (#167).
+- Loan pages count money borrowed or lent after the loan was added, so Principal, Paid and the card's Borrowed or Lent
+  stay right. History rows wrap with large text, bottom sheets stop below the status bar, and a card's figures stack
+  when a word can't fit (#167).
+- **Tablets and foldables:** wide screens get a side rail instead of the dock, and from 804 dp wide (a Galaxy Z Fold
+  turned sideways) every tab shows two panes, the list on the left and what it opened on the right. Phones are
+  unchanged (#158).
+- The Privacy Policy (30 November 2026) says Lucento uses Gemini's paid service, so Google doesn't use what it receives
+  to improve its products and keeps it only for a limited time, and describes invite codes and Google's code scanner
+  (#164, #170).
 
 ## 0.5.20 (version code 25) — 2026-11-26
 
