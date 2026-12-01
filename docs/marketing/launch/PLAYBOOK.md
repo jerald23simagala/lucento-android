@@ -28,7 +28,8 @@ measure, keep what works and drop what doesn't.
 
 - **Lead promise:** "Everything about your money, in one clear view." (website, Page and listing)
 - **Sign-off:** "See your money clearly." (launch film)
-- **Hook that proves it fastest:** typing a whole day in one message. "Type your gastos like a text." (PH)
+- **Hook that proves it fastest:** typing a whole day in one message: "Type your day like a text." Every picture,
+  video and caption is plain English (owner, 2026-11-26; TRUTH_RULES T44).
 - **Proof points, in order of how surprising they are:** one message becomes several transactions · a month of
   entries from one statement screenshot · Safe to spend sets bills aside first · "Can I afford it?" answered from your
   own records · one net worth with have above and owe below · no bank login, works offline.
@@ -38,12 +39,12 @@ measure, keep what works and drop what doesn't.
 | # | Who | What they feel | Show them | Example hook |
 |---|---|---|---|---|
 | A0 | **KlaroPH's audience**: Page followers, signed-up Klaro users and visitors to klaroph.com's tools and guides. The warmest people we have: they already trust the maker | "I already budget with Klaro on the web" | Lucento as Klaro's Android sibling: offline, on the phone, type it like a text | "From the maker of KlaroPH: your money, now on your phone." |
-| A1 | PH young professionals paid on the 15th and 30th, using cash, bank and e-wallet | "Where did my sweldo go?" | Composer, Safe to spend, Insights | "Sweldo day pa lang, alam mo na kung saan pupunta." |
+| A1 | PH young professionals paid on the 15th and 30th, using cash, bank and e-wallet | "Where did my pay go?" | Composer, Safe to spend, Insights | "Payday, and you already know where it's going." |
 | A2 | Couples and families running one household | Money talks turn into arguments | Lucento Shared (Pro), budgets | "Two phones. One budget." |
 | A3 | OFWs and their families back home | Money in several currencies, hard to see the whole | Multicurrency (Pro), one net worth | "Dirhams, dollars, pesos. One net worth." |
 | A4 | Budgeters anywhere who won't log in to their bank | Privacy, control, apps that feel like spreadsheets | No bank login, offline, Hide amounts, composer | "A budget app that never asks for your bank password." |
 
-PH first (English captions plus a Taglish line); A4 gets English-only posts with USD screens from the global capture
+PH first, in plain English with peso screens (T44: no Taglish line); A4 gets the same English with USD screens from the global capture
 set.
 
 ## 4. Content pillars
@@ -52,8 +53,8 @@ Targets over a month. The warm-up weeks lean on Feature in 15 s because nobody k
 
 | Pillar | Share | What it is | Hooks to start from |
 |---|---|---|---|
-| **P1 Type it like a text** | 30% | Composer, voice and Lucento Scan (receipts, bills and statements from a photo, a screenshot or a PDF): the "less work" story | "I log my whole day in one text." · "jeep 13, load 100, sweldo 25000. Tapos na." · "A month of entries from one screenshot." · "Say it, check it, save it." |
-| **P2 Pinoy money moments** | 25% | Payday, ipon, bills, utang, palengke, 13th month, using the app as proof | "POV: sweldo day and you actually know where it's going." · "Bago bumili, tanungin mo muna." · "13th month pay: saan mapupunta this year?" · "Ipon goal: Japan. At your pace: March." |
+| **P1 Type it like a text** | 30% | Composer, voice and Lucento Scan (receipts, bills and statements from a photo, a screenshot or a PDF): the "less work" story | "I log my whole day in one text." · "Coffee 180, lunch 250, taxi 240. Done." · "A month of entries from one screenshot." · "Say it, check it, save it." |
+| **P2 Money moments** | 25% | Payday, savings goals, bills, money owed, the market run, 13th month pay, using the app as proof | "POV: payday, and you already know where it's going." · "Ask before you buy." · "13th month pay: where will it go this year?" · "Savings goal: Japan. At your pace: March." |
 | **P3 Feature in 15 s** | 25% | One feature, one benefit, one screen | The 15 topics in `docs/marketing/launch-film/FUTURE_VIDEOS.md` (as on main since the 0.5.14 refresh) |
 | **P4 Calm money basics** | 15% | General education with the app as the example, never advice (T18) | "What 'safe to spend' actually means." · "Your budget is just your categories added up." · "Why bills come first." |
 | **P5 New in Lucento** | 5% | What changed this release, faceless changelog | "New this week: …" (only what's in a released build) |
@@ -99,6 +100,14 @@ month pay and Christmas spending give the launch posts their hook.
 and the section 11 calendar are kept as written; their dates are from 2026-11-14. The app is now 0.5.19 (version
 code 24, 2026-11-23), and `TRUTH_RULES.md` was checked against it on 2026-11-24.
 
+**Restarted (owner, 2026-12-01), ahead of Google's approval:** "Lets initiate marketing so we are just going to
+adjust the dates once we publish." No warm-up posts: the launch pack `2026-W50` (`lucento-studio/marketing/weeks`)
+is in Mission Control › Marketing with provisional dates (production access came on 1 December; launch
+day shown as Friday 4 December). Every post in it
+is phase `launch`, so Mission Control holds it until the owner marks Lucento as live (owner task OT-77); Claude
+then moves the posts to the real days, and each comes back once for approval (a post's time is part of its
+content). Owner tasks: OT-37 (auto-posting on production), OT-77 (publish, then mark live), OT-79 (channels).
+
 **No pre-registration (owner, 2026-11-15):** Google Play pre-registration unlocks for this account only after the
 testing requirement, so the owner chose to launch as soon as production access is granted instead of holding the
 release to collect pre-registrations.
@@ -114,8 +123,9 @@ release to collect pre-registrations.
 1. Morning: the release is live (0.5.22, the launch build: owner task OT-77), and website PR #56 flips `playListed: true`,
    showing Google's official badge (merged on the owner's word that day).
 2. Launch film posted: the full film pinned on the Facebook Page and on YouTube; the 30 s vertical on TikTok and Reels.
-   The film is held until launch day (owner, 2026-11-15). Before then: replace its four-in-one capture, whose message
-   names a ride-hailing brand (T21), fix the voice sheet's doubled header, and end it on "Get it on Google Play".
+   The film is held until launch day (owner, 2026-11-15). Done since: the four-in-one message says "taxi 240" (T21),
+   the voice sheet's header is fixed, the whole film was recaptured on 27 November, and from 1 December it ends on
+   Google's own badge (T43). The narrated versions go out by hand on Reels and YouTube, with the AI labels (T41, T45).
 3. Group announcement, plus a personal note to the closed testers the owner recruited personally: thanks, and "tell
    us what you think on Google Play" (no reward, everyone asked, T25). Testers who came through Testers Community are
    thanked but never asked to rate (T25).
@@ -133,7 +143,7 @@ release to collect pre-registrations.
 - **Creators:** PH personal-finance and productivity micro-creators (roughly 5k–100k followers; small accounts answer
   and their audiences trust them). Offer: a year of Lucento Pro through a grant, no payment, no script, honest opinions,
   gifted access disclosed (T27). The owner sends each pitch from lucentoapp@gmail.com.
-- **Press:** PH tech and lifestyle sites. Angle: a Filipino-made budget app where you type your gastos like a text, no
+- **Press:** PH tech and lifestyle sites. Angle: a Filipino-made budget app where you type your spending like a text, no
   bank login. A press kit (fact sheet, logo, real screens, film) in a shared folder.
 - **Directories:** Product Hunt (global), AlternativeTo (as an alternative to other budget apps, without naming them in
   our own copy, T17).
@@ -199,8 +209,8 @@ in brackets.
 
 | Week | Mon | Tue | Wed | Thu | Fri |
 |---|---|---|---|---|---|
-| 1 "Meet Lucento" (16–20 Nov) | One message, three transactions [P1] | One clear view: have above, owe below [P3] | Sweldo day: Safe to spend sets bills aside [P2] | Say it: voice entry [P1] | No bank login, works offline [P3] |
-| 2 "Less typing" (23–27 Nov) | A month from one statement screenshot [P1] | "Can I afford it?" purchase check [P2] | A budget in 30 seconds with presets [P3] | Four at once, saved in one tap [P1] | Hide amounts on the jeep [P3] |
+| 1 "Meet Lucento" (16–20 Nov) | One message, three transactions [P1] | One clear view: have above, owe below [P3] | Payday: Safe to spend sets bills aside [P2] | Say it: voice entry [P1] | No bank login, works offline [P3] |
+| 2 "Less typing" (23–27 Nov) | A month from one statement screenshot [P1] | "Can I afford it?" purchase check [P2] | A budget in 30 seconds with presets [P3] | Four at once, saved in one tap [P1] | Hide amounts on the bus [P3] |
 | 3 "Plan ahead" (30 Nov–4 Dec) | Never miss a bill: Scheduled [P3] | Ipon goal at your pace [P2] | What "safe to spend" means [P4] | Cards and loans: see the end of your loan [P3] | Safe to spend on your home screen (widget) [P3] |
 | 4 "Together and everywhere" (7–11 Dec) | Two phones, one ledger: Shared (Pro) [P2] | Dirhams, dollars, pesos: multicurrency (Pro) [P2] | Awards, no streaks to break [P3] | Your budget is your categories added up [P4] | Five themes, your look [P3] |
 
