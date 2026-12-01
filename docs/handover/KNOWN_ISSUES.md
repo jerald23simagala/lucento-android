@@ -17,13 +17,14 @@ resolved items are kept at the bottom for traceability.
 
 ## Lucento Shared invite codes (2026-11-30, `feature/shared-qr-invite`)
 
-- **QR-K1 (Code-only until the two-phone test).** Not yet seen end to end with two signed-in accounts: the migration is
-  on lucento-test and production (Mission Control OT-70, OT-73, done 2026-11-30 and checked read-only), and the owner's
-  two-phone run (OT-72, TWO_DEVICE_TEST.md §1–2, §8) comes with the release. The server side is covered by 57 SQL checks
-  and the app by JVM tests and `JoinCodeScreensTest` (rendered cards, the QR read back from the screen).
-- **QR-K2 (Code-only).** Android opens Lucento straight from a scanned link only once www.lucentoapp.com publishes
-  `/.well-known/assetlinks.json` with the Play app-signing SHA-256 (OT-71). Until then the link opens lucentoapp.com/join,
-  whose Open in Lucento button opens the app. Debug builds (`com.lucento.app.debug`) are never verified: test them with
+- **QR-K1 (Resolved 2026-12-01).** Seen end to end with two signed-in accounts on two phones: the owner's run on 0.5.21
+  (Mission Control OT-72, "It worked"). Production's counts that morning, read-only: two codes used and two requests
+  admitted, nothing left pending. No request was turned away, so Not them wasn't tried on the phones; the 57 SQL checks
+  and `SharedSpaceRepositoryTest` cover it, and `JoinCodeScreensTest` reads the QR back from the screen.
+- **QR-K2 (Verified, live check).** www.lucentoapp.com publishes `/.well-known/assetlinks.json` with both Play
+  app-signing keys, classical and post-quantum (OT-71, website #55), and Google's Digital Asset Links check reports both
+  linked, so Android opens Lucento straight from a scanned link. Where a phone hasn't verified the link, it opens
+  lucentoapp.com/join, whose Open in Lucento button opens the app. Debug builds (`com.lucento.app.debug`) are never verified: test them with
   the in-app scanner, or `adb shell am start -a android.intent.action.VIEW -d "https://www.lucentoapp.com/join#<code>"
   com.lucento.app.debug`.
 - **QR-K3 (Inferred).** Google's code scanner needs Google Play services and downloads its module the first time (a

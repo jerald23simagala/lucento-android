@@ -89,11 +89,9 @@ automatically; receivables get the mirror (Money lent, the account the money cam
 
 ## Wide windows — follow-ups (2026-11-26, `feature/foldable-split`)
 
-1. Done: the owner merged PR #158 (2026-11-26). Owner, with the first release built after #158 (not before: 0.5.20
-   and older show the phone layout on tablets and unfolded phones): upload the tablet screenshots,
-   `docs/play/graphics/global/tablet-*` to the main listing's 7-inch and 10-inch tablet slots and `ph/tablet-*` to the
-   Philippine custom listing's, and the foldable screenshots, `foldable-*`, to each listing's "Foldable screenshots"
-   (Mission Control OT-69 has both, click by click).
+1. Done: the owner merged PR #158 (2026-11-26), and on 1 Dec 2026, with 0.5.21 (the first release with the split),
+   uploaded the tablet screenshots (`docs/play/graphics/{global,ph}/tablet-*`) and the foldable screenshots
+   (`foldable-*`) to both listings (Mission Control OT-69).
 2. WW-1: keep the transaction editor's and transfer sheet's drafts across a fold or rotation.
 3. Mark the open wallet in the card grid; consider `paneTitle` on the detail pane (WW-3).
 4. An instrumented test on a wide window (forced size or a tablet AVD) for the split's navigation; CI's tour is a phone.
