@@ -111,7 +111,8 @@ release to collect pre-registrations.
 
 ### Launch-day run-of-show (outline; the minute-by-minute version comes with the launch kit)
 
-1. Morning: the release is live, and the website PR flips `playListed: true` (owner merges).
+1. Morning: the release is live (0.5.22, the launch build: owner task OT-77), and website PR #56 flips `playListed: true`,
+   showing Google's official badge (merged on the owner's word that day).
 2. Launch film posted: the full film pinned on the Facebook Page and on YouTube; the 30 s vertical on TikTok and Reels.
    The film is held until launch day (owner, 2026-11-15). Before then: replace its four-in-one capture, whose message
    names a ride-hailing brand (T21), fix the voice sheet's doubled header, and end it on "Get it on Google Play".

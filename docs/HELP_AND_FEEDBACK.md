@@ -88,4 +88,5 @@ the tagged Play link and the rating card can be asked for. It was made on 1 Dec 
 access (owner), and waits on internal testing: the day approval comes, it's added to Production from Play's library.
 Until production is live the Play link shows "item not found" to anyone outside testing, which is one reason it never
 goes to the closed test; the other is T25. The website's `playListed` (its "Coming soon" status becomes the official
-Google Play badge, linked) is a ready pull request, merged the day production is live.
+Google Play badge, linked) is website PR #56, a draft merged the day production is live. Owner tasks: OT-76 puts
+0.5.22 on internal testing; OT-77 publishes it to Production once Google approves.
