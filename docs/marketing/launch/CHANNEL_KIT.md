@@ -37,10 +37,10 @@ change a channel in both together.
 ## 2. Bios
 
 **TikTok** (80 characters max; 77 used; a personal account under 1,000 followers can't have a clickable link, so the address is plain text):
-> Type your gastos like a text. Android budget app, coming soon. lucentoapp.com
+> Type your spending like a text. Android budget app, coming soon. lucentoapp.com
 
 After P-day (80 characters max; 79 used):
-> Type your gastos like a text. Android budget app on Google Play. lucentoapp.com
+> Type your spending like a text. Budget app on Google Play. lucentoapp.com
 
 **Instagram** (150 characters max; 137 used, line breaks included):
 > Everything about your money, in one clear view.
@@ -49,7 +49,7 @@ After P-day (80 characters max; 79 used):
 
 **YouTube** channel description:
 > Lucento is a personal finance app for Android: wallets, budgets, bills, debts, goals and insights in one clear view.
-> Type a purchase the way you'd text a friend ("lunch 250, jeep 13, load 100") and Lucento turns it into
+> Type a purchase the way you'd text a friend ("lunch 250, taxi 240, phone bill 300") and Lucento turns it into
 > transactions you check before saving. It works offline and never asks for your bank login.
 >
 > Short tips and features every week.
@@ -80,6 +80,7 @@ https://play.google.com/store/apps/details?id=com.lucento.app&referrer=utm_sourc
 | Instagram bio | `instagram` | `bio` |
 | YouTube bio, descriptions | `youtube` | `bio` / `video` |
 | Facebook Page posts | `facebook` | `social` |
+| Facebook Page profile (Websites, in the Intro) | `facebook` | `bio` |
 | Lucento Community group | `fb_group` | `community` |
 | Reddit, other communities | `reddit`, `community_<name>` | `community` |
 | A creator's post | `creator_<handle>` | `creator` |
@@ -104,16 +105,16 @@ Example, the TikTok bio before P-day:
 | Phase | On screen (last 2–3 s) | Caption line |
 |---|---|---|
 | Warm-up | "Coming soon to Google Play" | "Coming soon to Google Play. Follow so you don't miss launch day." |
-| Launch week and after | "Get it on Google Play" | "Free to download on Google Play. Link in bio." |
+| Launch week and after | Google's own "Get it on Google Play" badge (T43), and "Search “Lucento” on Google Play" under it in videos | Where links work: "Get it on Google Play:" and the tagged link. TikTok and Reels: "Free on Google Play: search “Lucento”." |
 | KlaroPH channels | "From the maker of KlaroPH" | "KlaroPH on the web, Lucento on your phone." |
 
 ## 5. Hashtags (3–5 per post; mix one broad and two or three specific)
 
 | Set | Tags |
 |---|---|
-| PH everyday | `#ipon` `#budgeting` `#gastos` `#sweldo` `#ipontips` `#personalfinanceph` `#moneytipsph` |
+| PH everyday | `#budgeting` `#personalfinanceph` `#moneytipsph` `#budgetapp` `#moneytips` (plain English, T44) |
 | Global | `#budgeting` `#budgetapp` `#moneytips` `#personalfinance` `#expensetracker` `#savingmoney` |
-| By topic | OFW: `#ofw` `#ofwlife` · Couples: `#couplesfinance` · Android: `#androidapps` · Payday: `#payday` `#kinsenas` |
+| By topic | OFW: `#ofw` `#ofwlife` · Couples: `#couplesfinance` · Android: `#androidapps` · Payday: `#payday` |
 | YouTube Shorts | `#shorts` plus two from the sets above |
 
 The analyst replaces tags that don't pull views after four weeks. No brand hashtags for banks, e-wallets or shops
@@ -124,7 +125,6 @@ The analyst replaces tags that don't pull views after four weeks. No brand hasht
 ```
 <Hook, the same words as on screen>
 <One line on what it does for you>
-<Taglish line, PH posts>
 <Call to action for the phase>
 <3–5 hashtags>
 ```
@@ -132,9 +132,9 @@ The analyst replaces tags that don't pull views after four weeks. No brand hasht
 Example (week 1, Monday):
 > One message. Three transactions. Done.
 > Type your day the way you'd text a friend, check the rows, save once.
-> I-type mo lang: "jeep 13, load 100, sweldo 25000."
+> "Coffee 180, lunch 250, taxi 240" becomes three rows.
 > Coming soon to Google Play. Follow so you don't miss launch day.
-> #budgeting #gastos #ipon #personalfinanceph
+> #budgeting #budgetapp #personalfinanceph
 
 ## 7. Saved replies (comments and messages)
 
@@ -153,7 +153,7 @@ Paste them as they are, or as a starting point. Before P-day, use the "coming so
 | Is it AI? | "Typing, voice and scanning are read by Lucento on your phone, no AI needed. AI is optional, with Google's Gemini: Ask Lucento's AI answers (signed in; nothing is sent until you say yes; 5 questions a month free, 45 with Pro) and Smarter reading (Pro, off until you turn it on in Settings). Details: lucentoapp.com/privacy" |
 | Tagalog? | "The app is in English, and it understands everyday Filipino money words like sweldo, palengke, load and jeep." |
 | How much is Pro? | "Pro prices are shown in Google Play for your country, and the free plan works without it." |
-| Is this like KlaroPH? | "Same maker! KlaroPH is on the web, and Lucento is the Android app: offline, on your phone, and you type your gastos like a text." |
+| Is this like KlaroPH? | "Same maker! KlaroPH is on the web, and Lucento is the Android app: offline, on your phone, and you type your spending like a text." |
 | Feature request | "Love this, thank you! It's on our list. Join the Lucento Community group to see what's coming." |
 | Something's broken | "Sorry about that! Please email lucentoapp@gmail.com with your phone model and what happened, and we'll look into it." |
 | Rude or spam | Don't reply. Hide or delete it. |
