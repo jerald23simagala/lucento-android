@@ -44,13 +44,16 @@ object LucentoLinks {
     const val FAQ = "https://www.lucentoapp.com/#faq"
 
     /**
-     * Flip to true when the Google Play listing is public (production track live). Two things wait for it:
-     * - "Share Lucento" sends the Play link ([PLAY_STORE_SHARE]) instead of the website; until then the Play link would
-     *   show "item not found" to anyone outside testing.
-     * - Google Play's rating card may be asked for after a save ([com.lucento.app.domain.ReviewPromptPolicy]). Closed
-     *   testers are never asked (docs/marketing/launch/TRUTH_RULES.md T25); "Rate Lucento" in Settings works for them now.
+     * True since 0.5.22, the launch build, made ahead of Google's production approval (owner, 2026-12-01). Two things
+     * depend on it:
+     * - "Share Lucento" sends the Play link ([PLAY_STORE_SHARE]) instead of the website. Until production is live that
+     *   link shows "item not found" to anyone outside testing.
+     * - Google Play's rating card may be asked for after a save ([com.lucento.app.domain.ReviewPromptPolicy]).
+     * So builds with it on go to internal testing and production only. Closed testers are never asked
+     * (docs/marketing/launch/TRUTH_RULES.md T25): a build for the closed test before launch sets it back to false.
+     * "Rate Lucento" in Settings works for everyone either way.
      */
-    const val PLAY_LISTING_PUBLIC = false
+    const val PLAY_LISTING_PUBLIC = true
 
     /** Where "Share Lucento" points people. */
     val shareLink: String get() = if (PLAY_LISTING_PUBLIC) PLAY_STORE_SHARE else WEBSITE

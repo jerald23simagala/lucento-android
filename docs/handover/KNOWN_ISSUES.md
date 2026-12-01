@@ -115,9 +115,10 @@ resolved items are kept at the bottom for traceability.
 
 ## Help & feedback and the rating card (2026-11-25, `feature/help-and-feedback`)
 
-- **HF-K1 The rating card can't be seen before launch.** It waits for `LucentoLinks.PLAY_LISTING_PUBLIC`, debug builds
-  aren't on Play, and Google Play never says whether the card showed. Only the rule and the record are tested (JVM).
-  First real check after launch: NEXT_TASKS HF-5.
+- **HF-K1 The rating card hasn't been seen on a phone yet.** `LucentoLinks.PLAY_LISTING_PUBLIC` is on from 0.5.22 (the
+  launch build, on internal testing until production), debug builds aren't on Play, and Google Play never says whether
+  the card showed. Only the rule and the record are tested (JVM). An internal tester on 0.5.22 could see it after a week
+  and 20 records; the first real check after launch: NEXT_TASKS HF-5.
 - **HF-K2 Contact support's details depend on the email app.** The subject and the version lines go as Android's
   standard email extras; an email app that ignores them opens a blank email to the right address. Nothing is lost: the
   person writes as usual.

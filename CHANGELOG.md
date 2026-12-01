@@ -1,9 +1,19 @@
 # Changelog
 
-> Current through 0.5.21 (version code 26, 2026-12-01). Each release lists what changed for people using the app, with
+> Current through 0.5.22 (version code 27, 2026-12-01). Each release lists what changed for people using the app, with
 > its pull request numbers; the tests and CI runs behind each change stay in `docs/handover/CURRENT_STATUS.md`. Work
 > merged between 2026-11-01 and the first Google Play build, 0.5.0 (version code 5), such as Lucento Pro, Lucento
 > Shared, wallets in other currencies, themes and Awards, is not itemised here; `CURRENT_STATUS.md` records it.
+
+## 0.5.22 (version code 27) — 2026-12-01
+
+The launch build: 0.5.21 with Lucento's Google Play listing treated as public, made ahead of Google's production
+approval. It goes to internal testing, then to production; not to the closed test (#175).
+
+- **Share Lucento** sends Lucento's Google Play link instead of the website, tagged so Play Console can count the
+  installs that came from sharing (#175).
+- **Google Play's rating card** can appear: after a save, for someone who has used Lucento for a week and recorded 20
+  incomes and expenses, at most once every 90 days (#175).
 
 ## 0.5.21 (version code 26) — 2026-12-01
 
