@@ -55,10 +55,15 @@ possible; before the final release build. Click-by-click steps (Google's Prepay 
 - [x] Auto-reload on with a monthly limit, so the key never stops at $0 (§1 steps 7–8). *Evidence: same note: "reload
       @ $2 and Cap at $20".*
 - [ ] Projects page no longer says "Set up billing"; Ask Lucento answers on a phone. Screenshot saved as
-      `docs/security/evidence/gemini-billing.png` (§1 steps 10–12). *Asked for on OT-31, 27 Nov.*
-- [ ] Free-tier sentence replaced with the paid-tier one in the app and the website's /privacy, `LegalDocuments.VERSION`
+      `docs/security/evidence/gemini-billing.png` (§1 steps 10–12). *Asked for on OT-31, 27 Nov. Not saved: the owner
+      closed OT-31 the same evening without the screenshot, confirming in the note that it was paid and done, so this
+      rests on the owner's word.*
+- [x] Free-tier sentence replaced with the paid-tier one in the app and the website's /privacy, `LegalDocuments.VERSION`
       bumped to 2026-11-27, date recorded in `docs/ASK.md` (Claude, §1 step 13, PR `privacy/gemini-paid-tier`). Tick
-      when it ships in a release build and the website deploy, after the screenshot above.
+      when it ships in a release build and the website deploy, after the screenshot above. *Evidence: android #164
+      (`797e267`) and website #50 (`c1f6edf`); the policy is now version 2026-11-30 (with #170's invite codes), live at
+      lucentoapp.com/privacy since website #55 (`d4c63a2`) and in 0.5.21 (version code 26), on the owner's phone since
+      1 Dec 2026 (OT-72).*
 
 ### A4. [B] F-06 — Supabase Auth settings on production (owner, about 10 minutes)
 
