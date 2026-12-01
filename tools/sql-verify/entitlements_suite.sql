@@ -6,7 +6,7 @@ do $verify$
 declare
   r text[] := '{}';
   v_free uuid := gen_random_uuid(); v_pro uuid := gen_random_uuid(); v_life uuid := gen_random_uuid(); v_x uuid := gen_random_uuid();
-  v_n integer; v_j jsonb; v_bool boolean; v_i integer;
+  v_n integer; v_j jsonb; v_bool boolean; v_i integer; v_new_month boolean;
 begin
   create function pg_temp.as_user(p_uid uuid, p_email text) returns void language plpgsql as $f$
   begin
@@ -202,12 +202,23 @@ begin
   execute 'reset role';
   update lucento_private.plan_limits set value_int = 60 where key = 'ai_pro_monthly';
   update public.ai_usage set day = day - 1 where user_id = v_pro;   -- yesterday's 46 count toward the month, not today
+  -- On the 1st (UTC, the day the server counts in) yesterday was last month, so its 46 don't count: the month starts
+  -- afresh, and the 60 are reached today. (Every run on a 1st failed here before, though the server was right.)
+  v_new_month := extract(day from now() at time zone 'utc') = 1;
   perform pg_temp.as_user(v_pro, 'pro@lucento-test.invalid');
   for v_i in 1..14 loop
     select public.consume_ai_request() into v_j;
   end loop;
-  r := r || (case when (v_j ->> 'allowed')::boolean and (v_j ->> 'used_month')::int = 60 and (v_j ->> 'used_today')::int = 14
-             then 'ok  A7 pro: the month''s 60th is allowed under a raised 60 (yesterday''s count toward the month)' else 'FAIL A7 ' || v_j::text end);
+  if not v_new_month then
+    r := r || (case when (v_j ->> 'allowed')::boolean and (v_j ->> 'used_month')::int = 60 and (v_j ->> 'used_today')::int = 14
+               then 'ok  A7 pro: the month''s 60th is allowed under a raised 60 (yesterday''s count toward the month)' else 'FAIL A7 ' || v_j::text end);
+  else
+    r := r || (case when (v_j ->> 'allowed')::boolean and (v_j ->> 'used_month')::int = 14 and (v_j ->> 'used_today')::int = 14
+               then 'ok  A7 pro: on the 1st, yesterday''s questions were last month''s (the month starts afresh)' else 'FAIL A7 ' || v_j::text end);
+    for v_i in 1..46 loop
+      select public.consume_ai_request() into v_j;
+    end loop;
+  end if;
   select public.consume_ai_request() into v_j;
   r := r || (case when not (v_j ->> 'allowed')::boolean and v_j ->> 'limited_by' = 'month'
              then 'ok  A8 pro: the month''s 61st is refused' else 'FAIL A8 ' || v_j::text end);
