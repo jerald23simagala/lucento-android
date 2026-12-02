@@ -126,6 +126,11 @@ release to collect pre-registrations.
    The film is held until launch day (owner, 2026-11-15). Done since: the four-in-one message says "taxi 240" (T21),
    the voice sheet's header is fixed, the whole film was recaptured on 27 November, and from 1 December it ends on
    Google's own badge (T43). The narrated versions go out by hand on Reels and YouTube, with the AI labels (T41, T45).
+   **The Play listing's video (owner, 2 Dec):** before the production release goes to review, the full narrated film
+   is uploaded to YouTube as Unlisted (Altered content: Yes, English subtitles from `lucento-studio/video/tools/make_srt.py`)
+   and added to both store listings under Graphics › Video (owner task OT-80), so Google reviews the release and the
+   video together. Google Play accepts public or unlisted videos with ads off, embeddable and not age-restricted, and
+   autoplays the first 30 seconds muted. On launch day the video only switches to Public (OT-79).
 3. Group announcement, plus a personal note to the closed testers the owner recruited personally: thanks, and "tell
    us what you think on Google Play" (no reward, everyone asked, T25). Testers who came through Testers Community are
    thanked but never asked to rate (T25).
