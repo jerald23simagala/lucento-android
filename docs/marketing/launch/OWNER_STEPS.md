@@ -107,6 +107,25 @@ and store listing visitors (**Statistics**).
 **Any day (optional, 5–10 min).** Reply to comments with the saved replies in `CHANNEL_KIT.md` §7. Answering early
 comments helps a video travel further.
 
+## Part E: the 12-week plan's posts made by hand (from 14 December)
+
+Mission Control posts the shorts and the Page pictures by itself once you approve them (TikTok lands in your drafts).
+Three kinds are yours, and their cards in Mission Control › Marketing say so:
+
+**Tuesday 10:00, the Instagram carousel (5 min, on a computer).** Meta Business Suite → **Lucento** → **Create post** →
+tick **Instagram** and the **Lucento** Page → **Add photo** and pick the five pictures `<id>-1.png` … `<id>-5.png` in
+order (Download them from the card) → paste the Instagram text in the Instagram box and the Facebook text in the
+Facebook box (the card's caption has both) → for each picture, **Advanced settings** › **Alt text**, paste its line →
+**Schedule** for the card's day at 10:00.
+
+**Wednesday, the group question (2 min).** Open the Lucento Community group → **Write something** → add the picture →
+paste the question → topic **This week** → **Post**.
+
+**Three Saturdays, the YouTube how-to (10 min, on a computer).** https://studio.youtube.com → **Create** → **Upload
+videos** → the how-to's video → title and description from the card → **No, it's not made for kids** → **Show more** →
+**Altered or synthetic content: Yes** (the narrator is an AI voice) → **Subtitles** → upload the `.srt` file from the
+card → **Visibility: Public** (or **Schedule**) → **Publish**.
+
 ## Part D: launch day (about 2 hours)
 
 Claude sends a minute-by-minute checklist before launch day. In short: publish the release, merge the website PR,

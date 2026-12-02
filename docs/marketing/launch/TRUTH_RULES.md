@@ -12,6 +12,8 @@ monthly AI allowance) read `README.md`, `docs/SCAN.md`, `docs/ASK.md` and the re
 **Checked against Lucento 0.5.19 (version code 24) on 2026-11-24.** IDs never change: a new rule takes the next number
 and sits in the section it belongs to (T34–T41 were added on 2026-11-24).
 
+T46–T47 were added on 2026-12-02 for the 12-week plan's reaction shorts (owner: licensed stock clips and the mascot).
+
 On a Launch Board card, cite failures by ID (for example "T4, T11").
 
 ## Product truth
@@ -64,6 +66,8 @@ On a Launch Board card, cite failures by ID (for example "T4, T11").
 | T22 | The Rising Crest logo and mascot source files are never altered. The mascot's torch does not follow the budget, so never claim it does |
 | T23 | Music is the original synthesized score (`lucento-studio/video/tools/compose_score.py`) or silence. No licensed or trending tracks added by us. The owner may add a sound inside TikTok only from its Commercial Music Library |
 | T44 | **Plain English** (owner, 2026-11-26): no Pinoy slang or Taglish (gastos, ipon, utang, sweldo, jeep, load…) in pictures, videos, captions, bios or hashtags. A Philippine post differs only in pesos and local facts. The Play listing's text fields may keep those words as search terms (the owner's choice), and the app still understands them (T8) |
+| T46 | **Stock reaction clips** (owner, 2026-12-02): a reaction hook may use a licensed stock clip only, recorded in lucento-studio `video/tools/reactions/clips.json` with its page and licence: Mixkit clips under the **Mixkit Stock Video Free License** (never the Restricted License, which is personal-only) or Pexels clips. Never footage from other people's posts, creators, TV or films (copyright; TikTok keeps reposts without new creative changes out of For You, and Meta demotes "watching along" Reels). The clip shows a feeling or a situation in the hook only: nobody in it is shown using, holding or recommending Lucento, it is gone before the phone appears, the caption never presents the person as a user ("Me when…" is the viewer's voice), nobody is shown in a bad light, and its sound is dropped (T23) |
+| T47 | **Mascot reactions** (owner, 2026-12-02): the mascot's 35 expressions (five wellness tiers × seven poses, `docs/mascot`) may open a short as the reactor, unaltered (T22), in the hook only: never drawn onto an app screen, and never with a claim that the app shows that expression or that the mascot reacts to your budget (the app always shows it thriving) |
 | T40 | Words match the build on screen, and anything that changed since a capture is captured again on 0.5.19 or later. Home's card says "Net worth" since 0.5.17 ("Net Wallet Balance" before, as in the launch film's 0.5.14 screens and the week 47 shorts' 0.5.8 ones); Milestones replaced Progress in 0.5.19; Safe to spend's sentence sits beside the amount since 0.5.18; the budget card has three parts since 0.5.14. Captures older than 0.5.15 can't show Lucento Scan, and older than 0.5.17 can't show the check-in or the month recap |
 
 ## Honest promotion

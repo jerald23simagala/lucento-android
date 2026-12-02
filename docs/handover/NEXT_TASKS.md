@@ -62,6 +62,18 @@
 | OT-42 | **Set up Mission Control › Tasks**, your to-do list in Mission Control (`lucento-mission-control/DEPLOYMENT.md` part K, click by click): paste `docs/mission-control/APPLY_TASKS.sql` (it carries auto-posting's database part too; auto-posting stays off), then `VERIFY_TASKS.sql`; make the tasks key with `select mc.rotate_ingest_secret('tasks');` and give it to Claude's tool (in lucento-studio: `node mission-control/tasks.mjs setup --env TEST --url https://lucento-mission-control.vercel.app`); tell Claude "Tasks key saved" | **Done 2026-11-21** (Manila): the owner pasted APPLY_TASKS.sql and VERIFY_TASKS.sql into lucento-test and saved the tasks key; Claude's tool accepted it (`tasks.mjs check`) and created the 18 tasks on the TEST console (14 to do, 4 waiting) | Every owner to-do now lives in Mission Control › Tasks with its full steps (OT-16, OT-25, OT-26, OT-28 to OT-32, OT-34, OT-37, OT-43 to OT-50); read them with `node mission-control/tasks.mjs status` in lucento-studio. This table is history |
 
 
+## 12-week content plan — follow-ups (2026-12-02, `docs/content-12-weeks`; lucento-studio `marketing/calendar`)
+
+- **Owner:** approve the 12 packs in Mission Control › Marketing (owner task OT-81). Packs `2026-W51` … `2027-W09`, 105
+  posts; they wait for OT-37's app-secret fix (MC-25) before their files can be recorded, like week 50.
+- **Claude, after two weeks of numbers (from about 28 December):** the reaction test (PLAYBOOK §12): keep, widen or
+  drop the stock-clip and mascot reactions; re-dating needs a re-push (a post's time is part of its content).
+- **If the launch date moves:** each pack is tied to its ISO week (Fri before to Wed after); a slip past a week's
+  Wednesday means withdraw + re-push into the next week's pack under new keys (marketing/README.md).
+- **Next plan:** around 1 March, propose the next 12 weeks from the numbers (what beat the median).
+- **Stock clips:** the MP4s are git-ignored; `node tools/reactions/fetch.mjs` (lucento-studio/video) downloads and trims
+  them again from `clips.json` (Mixkit Free License, checked 2026-12-02).
+
 ## Tester round 2026-11-27 — money received or lent (`feature/loan-proceeds`)
 
 Owner's choices (2026-11-27): a new loan's charges are spending on the loan, under a "Loan fees" category created

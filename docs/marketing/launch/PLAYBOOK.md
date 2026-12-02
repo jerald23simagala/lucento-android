@@ -80,6 +80,8 @@ Targets over a month. The warm-up weeks lean on Feature in 15 s because nobody k
 | Reddit and PH Facebook groups | Read only, collect where people ask for apps | Owner posts in the 2–3 that allow it (T26) | Owner replies to drafted threads |
 | Creators and press | Outreach list and pitches built | Pitches sent | Monthly creator wave |
 | Google Play | Listing ready; promo video slot filled | Release, honest-review ask to testers (T25) | Reply to every review (drafted) |
+| Instagram feed (carousel) | — | — | One 5-picture carousel a week, by hand with the Facebook Page (section 12) |
+| YouTube how-to | — | — | One narrated how-to a month, by hand (section 12) |
 
 **Starting slots (PHT):** shorts at 19:30 Monday, Wednesday and Friday and 12:15 Tuesday and Thursday. Facebook Page
 posts at 10:00 Tuesday and Saturday. The analyst moves slots after two weeks of numbers. X, Threads and LinkedIn are
@@ -223,3 +225,45 @@ If P-day lands inside week 3 or 4, launch week (section 6) takes over from that 
 
 Facebook Page posts (Tuesday and Saturday) reuse the week's strongest short as a 4:5 carousel or still. The group
 questions for weeks 1–4 are in `docs/community/facebook/README.md`.
+
+## 12. The 12-week plan (14 December 2026 – 7 March 2027)
+
+**Owner, 2026-12-02:** "Lets create more contents for the next 3 months for all platform. For tiktok I heard mixing
+with reaction videos attracts more user." Chosen by multiple choice: reactions from **licensed stock clips and the
+mascot** (not TikTok Stitch, and never clips from other people's posts: T46, T47); **all 12 weeks made now**; a
+**monthly YouTube how-to** and a **weekly Instagram carousel**. All of it is in Mission Control › Marketing, packs
+`2026-W51` … `2027-W09` (105 posts), phase `launch` (held until Lucento is marked live).
+
+**Every week:**
+
+| When (Manila) | Where | What | Posted by |
+|---|---|---|---|
+| Mon 19:30 | TikTok, FB + IG Reels, YouTube Shorts | A demo short (real screens) | Auto-posting (TikTok to drafts) |
+| Tue 10:00 | Instagram feed + Lucento Page | A 5-picture carousel: money basics with crops of real screens | The owner (Meta Business Suite) |
+| Tue 12:15 | The short-video apps | A **reaction short** opening on a licensed stock clip (T46) | Auto-posting |
+| Wed, any time | Lucento Community group | The week's question, with a graphic | The owner |
+| Wed 19:30 | The short-video apps | A demo short | Auto-posting |
+| Thu 10:00, every other week | KlaroPH Page | A "from the maker of KlaroPH" picture (T30) | Auto-posting |
+| Thu 12:15 | The short-video apps | A **reaction short** opening on the mascot (T47) | Auto-posting |
+| Fri 19:30 | The short-video apps | A demo short | Auto-posting |
+| Sat 10:00 | Lucento Page | A picture post | Auto-posting |
+| Sat 12 Dec, 9 Jan, 6 Feb | YouTube | A narrated how-to, 1½–2 minutes (Laurel, AI voice: T41, T45) | The owner (YouTube Studio) |
+
+**Themes:** W51 payday and the 13th month · W52 Christmas week · W53 close the year · 2027-W01 fresh start ·
+W02 January bills · W03 small leaks · W04 month one, done · W05 every wallet, every currency · W06 money and love ·
+W07 ask before you buy · W08 your money, your phone · W09 two months in. How-tos: plan your 13th month pay; track
+your spending without linking your bank; set up a monthly budget.
+
+**The reaction test:** two of the five weekly shorts open on a reaction. After two weeks of numbers, section 10's rules
+decide: reactions that beat the channel's median twice get more slots; three times below, they're dropped and the
+slots go back to demo shorts.
+
+**Where it's made (lucento-studio):** `marketing/calendar/q1.mjs` (every caption, YouTube text, alt text and truth
+check) and `build.mjs` (writes each week's SCHEDULE.md and board.json); shorts `video/src/shorts/s51.tsx` …
+`s2709.tsx` on the proof library `proofs.tsx` and `Reaction.tsx`; carousels `Carousel.tsx` and `carousels.ts`; Page
+pictures `postsQ1.ts`; group graphics `marketing/group/`; how-tos `video/src/howto/`; stock clips
+`video/tools/reactions/clips.json`; packs rendered by `video/tools/pack/q1-pack.mjs` into
+`Downloads\lucento-ready-packs\<week>\`. Screens: the launch film's set (ecec362), the CRO run of 25 November (c4-*) and
+fresh captures on the launch build 0.5.22 of 2 December (q1-*: the 13th month message, the Christmas and date-night
+lists, Lucento Scan of a statement and a receipt, the purchase check, the month plan).
+

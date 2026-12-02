@@ -116,6 +116,7 @@ Example, the TikTok bio before P-day:
 | Global | `#budgeting` `#budgetapp` `#moneytips` `#personalfinance` `#expensetracker` `#savingmoney` |
 | By topic | OFW: `#ofw` `#ofwlife` · Couples: `#couplesfinance` · Android: `#androidapps` · Payday: `#payday` |
 | YouTube Shorts | `#shorts` plus two from the sets above |
+| Seasonal (the 12-week plan) | `#13thmonthpay` `#christmasbudget` `#yearinreview` `#newyearsresolution` `#savingsgoals` `#creditcard` `#monthend` `#valentines` |
 
 The analyst replaces tags that don't pull views after four weeks. No brand hashtags for banks, e-wallets or shops
 (T21).
