@@ -62,6 +62,38 @@
 | OT-42 | **Set up Mission Control › Tasks**, your to-do list in Mission Control (`lucento-mission-control/DEPLOYMENT.md` part K, click by click): paste `docs/mission-control/APPLY_TASKS.sql` (it carries auto-posting's database part too; auto-posting stays off), then `VERIFY_TASKS.sql`; make the tasks key with `select mc.rotate_ingest_secret('tasks');` and give it to Claude's tool (in lucento-studio: `node mission-control/tasks.mjs setup --env TEST --url https://lucento-mission-control.vercel.app`); tell Claude "Tasks key saved" | **Done 2026-11-21** (Manila): the owner pasted APPLY_TASKS.sql and VERIFY_TASKS.sql into lucento-test and saved the tasks key; Claude's tool accepted it (`tasks.mjs check`) and created the 18 tasks on the TEST console (14 to do, 4 waiting) | Every owner to-do now lives in Mission Control › Tasks with its full steps (OT-16, OT-25, OT-26, OT-28 to OT-32, OT-34, OT-37, OT-43 to OT-50); read them with `node mission-control/tasks.mjs status` in lucento-studio. This table is history |
 
 
+## 12-week content plan — follow-ups (2026-12-02, `docs/content-12-weeks`; lucento-studio `marketing/calendar`)
+
+- **Owner:** approve the 12 packs in Mission Control › Marketing (owner task OT-81). Packs `2026-W51` … `2027-W09`, 105
+  posts; they wait for OT-37's app-secret fix (MC-25) before their files can be recorded, like week 50.
+- **Claude, after two weeks of numbers (from about 28 December):** the reaction test (PLAYBOOK §12): keep, widen or
+  drop the stock-clip and mascot reactions; re-dating needs a re-push (a post's time is part of its content).
+- **If the launch date moves:** each pack is tied to its ISO week (Fri before to Wed after); a slip past a week's
+  Wednesday means withdraw + re-push into the next week's pack under new keys (marketing/README.md).
+- **Next plan:** around 1 March, propose the next 12 weeks from the numbers (what beat the median).
+- **Stock clips:** the MP4s are git-ignored; `node tools/reactions/fetch.mjs` (lucento-studio/video) downloads and trims
+  them again from `clips.json` (Mixkit Free License, checked 2026-12-02).
+- **Design review, 2 Dec (REJECT 3.3 → fixed the same day):** every close-up, crop and highlight now passes
+  `python tools/shorts/boxcheck.py` (lucento-studio/video: fails a box with text in its outer 6 px, a highlight border
+  over text, a sliced side, or a Page-picture highlight below frame y 1290); one mascot tier per short and only
+  thriving/steady (T47); no kicker, number, "1/5" or "Swipe" on carousels and how-tos (DESIGN.md No Kicker Rule);
+  T9/Safe to spend copy (S04-2 now "Me checking if I actually saved anything", S02-3 bills = rent, phone plan, internet);
+  week 5 shows one net worth (the film set); the privacy carousel no longer shows the app's "your data stays on this
+  phone" row; how-tos at -14 LUFS, two-row subtitles, 1280 x 720 thumbnails; every Play link carries utm_content=<post>.
+- **Owner decisions from that review (not blocking):** (1) the lower mascot tiers (concerned, over plan) are now unused:
+  say if any may come back; (2) the stock clips are Western talent for a Filipino audience: Pexels has Southeast Asian
+  clips if the reaction test (PLAYBOOK §12) keeps stock clips; (3) whether the AI-made mascot art is cleared for paid ads
+  (BRAND_BRIEF flags its provenance; organic posts only for now); (4) Mixkit's "sensitive use" terms for identifiable
+  people looking distressed (clips 25575, 42270, 25592): fine for a feeling, never for a claim about the person; (5) check
+  on a phone how TikTok's and Reels' top bar sits over the wordmark in the drafts.
+- **App strings to rescope (T10):** Settings › Account & sync says "Off · your data stays on this phone"
+  (`SettingsHub.kt`, the sync row's summary), and the sync sheet (`SettingsScreen.kt`) and Lucento Shared
+  (`SharedSpaceScreen.kt`) say "your data stays on this phone until you…". Exchange rates are on by default and Google's
+  billing and scanner diagnostics also leave the phone, so scope them, for example "your records stay on this phone".
+- **Logged, not fixed (polish):** night theme only (the app opens in Sunrise); "Your 2026, month by month" assumes a year
+  of records; one-word last lines in some short headlines; "X, not Y" end lines and triads in a few captions; the
+  how-tos run 85–110 s, not 3–4 min.
+
 ## Tester round 2026-11-27 — money received or lent (`feature/loan-proceeds`)
 
 Owner's choices (2026-11-27): a new loan's charges are spending on the loan, under a "Loan fees" category created
