@@ -90,9 +90,19 @@
   (`SettingsHub.kt`, the sync row's summary), and the sync sheet (`SettingsScreen.kt`) and Lucento Shared
   (`SharedSpaceScreen.kt`) say "your data stays on this phone until you…". Exchange rates are on by default and Google's
   billing and scanner diagnostics also leave the phone, so scope them, for example "your records stay on this phone".
+- **Confirming review, 2 Dec (REJECT 3.8, narrow → fixed):** every round-one finding held; the one truth failure was T46
+  in two clips (S07-2's woman held a phone: now Mixkit 51390, awake in bed; S02-2 showed the laptop's lid: now framed on
+  her face). Also fixed: S08-2 casts the man as the viewer ("Me noticing someone reading my screen"), S07-4 says "your
+  own records", the November and US-dollar demos say so in their captions, carousel alt texts lose their numbers.
+  Studio `4fc403e`; all 12 weeks pass the Mission Control dry run. No third review (owner: stop at polish).
 - **Logged, not fixed (polish):** night theme only (the app opens in Sunrise); "Your 2026, month by month" assumes a year
-  of records; one-word last lines in some short headlines; "X, not Y" end lines and triads in a few captions; the
-  how-tos run 85–110 s, not 3–4 min.
+  of records; one-word last lines in some headlines and carousel points; "X, not Y" end lines and triads ("Snap it. Check
+  it. Save it.") in a few captions; the how-tos run 85–110 s, not 3–4 min; week 7 mixes the CRO net worth (S07-3,
+  ₱232,350.10) with the film set (S07-1 and the Page post); thin slivers of the next row at the bottom of a few crops
+  (the Scheduled crops, S03 carousel 3–4) and S53 carousel 3 says "Top 5" over three rows; the "Demo data" pill covers
+  part of the header on the S01 how-to's thumbnail; the S07 Page post's highlight ends mid-sentence (by design, before
+  the app's debt tip); one frame of double outline at a mascot pose change; single-row carousel slides leave space.
+  "No bank login. Ever." (S01-3, the KlaroPH post of week 8) promises the future: the owner's call.
 
 ## Tester round 2026-11-27 — money received or lent (`feature/loan-proceeds`)
 
