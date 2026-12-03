@@ -14,7 +14,7 @@
 
 > **Launch film (2026-11-14, refreshed with 0.5.14 screens on 2026-11-19):** watch `Downloads/lucento-launch-film/lucento-launch-film.mp4` (and the vertical version, the 30 s and 15 s cuts; the 0.5.8 versions are in `previous-0.5.8/` beside them); decide on narration (script in `docs/marketing/launch-film/VOICEOVER.md`) and a real two-account Shared capture; the product issues it surfaced are fixed in #116 (merged 2026-11-19; check them on the phone in the next build), listed in `KNOWN_ISSUES.md`.
 
-> **Launch marketing (2026-11-14; parked 2026-11-21; restarted 2026-12-01 ahead of Google's approval: the launch pack `2026-W50` waits in Mission Control › Marketing with provisional dates and is re-dated once Lucento is live; owner tasks OT-37, OT-77, OT-79):** the plan is `docs/marketing/launch/PLAYBOOK.md` (₱0, faceless shorts, a weekly ready pack, the KlaroPH bridge), with the truth rules every post passes (`TRUTH_RULES.md`, checked against 0.5.19 on 2026-11-24) and the click-by-click parts in `OWNER_STEPS.md`. Its owner steps now live in Mission Control › Tasks.
+> **Launch marketing (2026-11-14; parked 2026-11-21; restarted 2026-12-01 ahead of Google's approval; launch week `2026-W50` scheduled by Claude in the apps' own schedulers on 2026-12-03 for Mon 7 – Sat 12 Dec, see "Launch week — follow-ups" below; owner tasks OT-83 go/hold, OT-79 launch day, OT-77, OT-37):** the plan is `docs/marketing/launch/PLAYBOOK.md` (₱0, faceless shorts, a weekly ready pack, the KlaroPH bridge), with the truth rules every post passes (`TRUTH_RULES.md`, checked against 0.5.19 on 2026-11-24) and the click-by-click parts in `OWNER_STEPS.md`. Its owner steps now live in Mission Control › Tasks.
 
 | # | To-do | Status | Why it matters |
 |---|---|---|---|
@@ -61,6 +61,18 @@
 | OT-40 | **Two choices about the redesigned Monthly budget card** (PR for `feature/budget-card-constraints`). 1. Bills: keep taking upcoming bills off both Budget remaining and Spendable wallets (Safe to spend takes the lower, so each bill counts once), or follow the brief's wallet formula, which leaves bills out of the wallets. 2. Order: keep overview, the two limits, then Safe to spend (your mockup), or put Safe to spend right after the overview | **Done** (owner, 2026-11-18): keep bills in both limits; keep the order, showing both limits' results with fewer words and lines that balance between the two columns (built on the same PR) | The brief asked for both the literal formula and "no double counting"; they disagree when the wallets are the lower limit (KNOWN_ISSUES BC-1). The design review found the answer below the fold on small phones |
 | OT-42 | **Set up Mission Control › Tasks**, your to-do list in Mission Control (`lucento-mission-control/DEPLOYMENT.md` part K, click by click): paste `docs/mission-control/APPLY_TASKS.sql` (it carries auto-posting's database part too; auto-posting stays off), then `VERIFY_TASKS.sql`; make the tasks key with `select mc.rotate_ingest_secret('tasks');` and give it to Claude's tool (in lucento-studio: `node mission-control/tasks.mjs setup --env TEST --url https://lucento-mission-control.vercel.app`); tell Claude "Tasks key saved" | **Done 2026-11-21** (Manila): the owner pasted APPLY_TASKS.sql and VERIFY_TASKS.sql into lucento-test and saved the tasks key; Claude's tool accepted it (`tasks.mjs check`) and created the 18 tasks on the TEST console (14 to do, 4 waiting) | Every owner to-do now lives in Mission Control › Tasks with its full steps (OT-16, OT-25, OT-26, OT-28 to OT-32, OT-34, OT-37, OT-43 to OT-50); read them with `node mission-control/tasks.mjs status` in lucento-studio. This table is history |
 
+
+## Launch week — follow-ups (2026-12-03; PLAYBOOK §6, lucento-studio `marketing/weeks/2026-W50/chrome`)
+
+- **Sun 6 Dec, owner (OT-83):** go or hold. On hold, Claude takes all 24 posts off the schedules (`chrome/hold.txt`)
+  and sets new dates once Lucento is live.
+- **Launch day, owner → Claude (OT-79):** the owner says "Lucento is live"; Claude runs `chrome/launch-day-7-dec.txt`
+  steps 1–8 (film Public, pin the Page's film post, AI labels on the two narrated posts where Facebook and Instagram
+  offer them, links and bios, YouTube banner, Play search) and the owner marks Lucento live in Mission Control (step 9).
+- **Claude, once MC-25 is fixed (OT-37 part 3) and before auto-posting is on:** withdraw week 50's 12 cards in Mission
+  Control (`mc.mjs`, `withdrawn` + reason), since they are scheduled in the apps, so nothing posts twice.
+- **Claude, weekly from about Thu 10 Dec:** schedule week 51 on in the apps the same way where Mission Control doesn't
+  post (TikTok Studio schedules at most 10 days ahead, the group, Instagram carousels, the monthly how-to).
 
 ## 12-week content plan — follow-ups (2026-12-02, `docs/content-12-weeks`; lucento-studio `marketing/calendar`)
 

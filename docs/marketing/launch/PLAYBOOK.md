@@ -110,6 +110,20 @@ is phase `launch`, so Mission Control holds it until the owner marks Lucento as 
 then moves the posts to the real days, and each comes back once for approval (a post's time is part of its
 content). Owner tasks: OT-37 (auto-posting on production), OT-77 (publish, then mark live), OT-79 (channels).
 
+**Launch week in the apps' own schedulers (owner, 2026-12-02: "I want to be hands free as much as possible … Lets do
+December 7 as launch schedule"; no file picking):** launch day is **Monday 7 December**. Mission Control's
+auto-posting was untested and YouTube's Google client was missing, so Claude scheduled the whole week itself on
+3 December (Manila), in a separate Chrome window on the owner's PC that the owner signed in to once, and checked every
+post in each app's own list: YouTube Studio 6 Shorts, Meta Business Suite 10 (the film on the Page, the KlaroPH post,
+six Reels to the Page and Instagram, two Page pictures), the Lucento Community group 2 (posted by the Lucento Page, the
+group's admin), TikTok Studio 6 (the account was made public that day, with the owner's yes). They go out from Mon 7
+Dec 9:00 to Sat 12 Dec 19:30 Manila, whether or not Lucento is live, so on Sunday 6 December the owner says go or
+hold (OT-83); on hold Claude takes them all off the schedules. On launch day the owner tells Claude "Lucento is live"
+and Claude does the channel steps (OT-79); the owner only marks Lucento live in Mission Control with an
+authenticator code. Mission Control's week-50 cards are withdrawn once MC-25 is fixed, so nothing posts twice.
+Business Suite has no AI label for posts or Reels: the two narrated videos say so in their captions, and Claude adds
+Facebook's and Instagram's label once they are out, where those apps offer it (MC-24).
+
 **No pre-registration (owner, 2026-11-15):** Google Play pre-registration unlocks for this account only after the
 testing requirement, so the owner chose to launch as soon as production access is granted instead of holding the
 release to collect pre-registrations.
