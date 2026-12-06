@@ -62,16 +62,20 @@
 | OT-42 | **Set up Mission Control › Tasks**, your to-do list in Mission Control (`lucento-mission-control/DEPLOYMENT.md` part K, click by click): paste `docs/mission-control/APPLY_TASKS.sql` (it carries auto-posting's database part too; auto-posting stays off), then `VERIFY_TASKS.sql`; make the tasks key with `select mc.rotate_ingest_secret('tasks');` and give it to Claude's tool (in lucento-studio: `node mission-control/tasks.mjs setup --env TEST --url https://lucento-mission-control.vercel.app`); tell Claude "Tasks key saved" | **Done 2026-11-21** (Manila): the owner pasted APPLY_TASKS.sql and VERIFY_TASKS.sql into lucento-test and saved the tasks key; Claude's tool accepted it (`tasks.mjs check`) and created the 18 tasks on the TEST console (14 to do, 4 waiting) | Every owner to-do now lives in Mission Control › Tasks with its full steps (OT-16, OT-25, OT-26, OT-28 to OT-32, OT-34, OT-37, OT-43 to OT-50); read them with `node mission-control/tasks.mjs status` in lucento-studio. This table is history |
 
 
-## Launch week — follow-ups (2026-12-03; PLAYBOOK §6, lucento-studio `marketing/weeks/2026-W50/chrome`)
+## Launch week — follow-ups (2026-12-03, held 2026-12-06; PLAYBOOK §6, lucento-studio `marketing/weeks/2026-W50/chrome`)
 
-- **Sun 6 Dec, owner (OT-83):** go or hold. On hold, Claude takes all 24 posts off the schedules (`chrome/hold.txt`)
-  and sets new dates once Lucento is live.
+- **Held 6 Dec (OT-83 "hold"; owner chose 14–19 Dec):** Business Suite (18) and YouTube (6) moved one week by Claude.
+- **Owner, before Mon 7 Dec 19:00 Manila (OT-84):** delete the six scheduled TikTok videos in the TikTok app (the web
+  can't change "Your brand" posts); Claude then checks TikTok Studio shows none.
+- **Sun 13 Dec, owner (OT-85):** go or hold. On go, Claude uploads the six TikTok videos for 14–19 Dec the same day; on
+  hold, Claude moves everything again (`chrome/hold.txt`: reschedule, not Move to Drafts).
+- **Claude, before the 12-week push:** re-date the 12-week plan to start Mon 21 Dec (owner agreed 6 Dec).
 - **Launch day, owner → Claude (OT-79):** the owner says "Lucento is live"; Claude runs `chrome/launch-day-7-dec.txt`
   steps 1–8 (film Public, pin the Page's film post, AI labels on the two narrated posts where Facebook and Instagram
   offer them, links and bios, YouTube banner, Play search) and the owner marks Lucento live in Mission Control (step 9).
 - **Claude, once MC-25 is fixed (OT-37 part 3) and before auto-posting is on:** withdraw week 50's 12 cards in Mission
   Control (`mc.mjs`, `withdrawn` + reason), since they are scheduled in the apps, so nothing posts twice.
-- **Claude, weekly from about Thu 10 Dec:** schedule week 51 on in the apps the same way where Mission Control doesn't
+- **Claude, weekly from about Thu 17 Dec:** schedule week 52 on in the apps the same way where Mission Control doesn't
   post (TikTok Studio schedules at most 10 days ahead, the group, Instagram carousels, the monthly how-to).
 
 ## 12-week content plan — follow-ups (2026-12-02, `docs/content-12-weeks`; lucento-studio `marketing/calendar`)
