@@ -124,6 +124,14 @@ authenticator code. Mission Control's week-50 cards are withdrawn once MC-25 is 
 Business Suite has no AI label for posts or Reels: the two narrated videos say so in their captions, and Claude adds
 Facebook's and Instagram's label once they are out, where those apps offer it (MC-24).
 
+**Held on 6 December (owner: "hold", the Play page still "not found"; then "Move to 14–19 Dec"):** launch week is now
+**Monday 14 – Saturday 19 December**, same Manila times. Claude moved the Facebook, Instagram, KlaroPH and group posts
+(rescheduled one week in Business Suite) and the six YouTube Shorts itself. TikTok's web can't change or delete posts
+marked "Your brand", so the owner deletes the six in the TikTok app (OT-84), and Claude uploads them again only after
+the owner's go on Sunday 13 December (OT-85): a later hold then needs no phone. Lessons for the next hold: reschedule
+rather than "Move to Drafts" (a scheduled Reel moved to drafts shows "Failed to publish"), and leave TikTok until the go.
+The 12-week plan moves back a week and starts Monday 21 December.
+
 **No pre-registration (owner, 2026-11-15):** Google Play pre-registration unlocks for this account only after the
 testing requirement, so the owner chose to launch as soon as production access is granted instead of holding the
 release to collect pre-registrations.
