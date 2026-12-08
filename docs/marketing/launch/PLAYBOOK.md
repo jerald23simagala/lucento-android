@@ -132,6 +132,8 @@ the owner's go on Sunday 13 December (OT-85): a later hold then needs no phone. 
 rather than "Move to Drafts" (a scheduled Reel moved to drafts shows "Failed to publish"), and leave TikTok until the go.
 The 12-week plan moves back a week and starts Monday 21 December.
 
+**Live on Google Play, 8 December 2026:** the listing opened in PH and US, and a Play search for "Lucento" shows it second. The owner chose to start launch week the next day: **Wednesday 9 – Monday 14 December**, same Manila times. Claude moved the Business Suite and YouTube posts five days earlier, uploaded the six TikTok videos for those days, made the narrated film Public on YouTube right away (a scheduled video is private until it publishes, which would have broken the Play listing's video), and merged the website's Google Play badge. The 12-week plan goes back to its original dates, from the week of 14 December (anything on Monday 14 moves later that week).
+
 **No pre-registration (owner, 2026-11-15):** Google Play pre-registration unlocks for this account only after the
 testing requirement, so the owner chose to launch as soon as production access is granted instead of holding the
 release to collect pre-registrations.

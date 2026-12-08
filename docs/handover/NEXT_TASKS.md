@@ -64,7 +64,12 @@
 
 ## Launch week — follow-ups (2026-12-03, held 2026-12-06; PLAYBOOK §6, lucento-studio `marketing/weeks/2026-W50/chrome`)
 
-- **Held 6 Dec (OT-83 "hold"; owner chose 14–19 Dec):** Business Suite (18) and YouTube (6) moved one week by Claude.
+- **Live 8 Dec; launch week Wed 9 – Mon 14 Dec:** Business Suite (18) and YouTube (6) moved, TikTok (6) uploaded, the
+  film Public, the website badge live. Owner: mark Lucento live in Mission Control (OT-79). Claude, once the posts are
+  out: pin the Page's film post and add Facebook's and Instagram's AI labels where offered.
+- **Owner, by about Fri 11 Dec:** OT-37 parts 3 and 5, so Claude can send the 12 weeks (original dates, from 14 Dec)
+  for approval (OT-81) before Mon 14.
+- **History:** held 6 Dec (OT-83), moved to 14–19 Dec; the six TikToks were deleted in the app (OT-84).
 - **Owner, before Mon 7 Dec 19:00 Manila (OT-84):** delete the six scheduled TikTok videos in the TikTok app (the web
   can't change "Your brand" posts); Claude then checks TikTok Studio shows none.
 - **Sun 13 Dec, owner (OT-85):** go or hold. On go, Claude uploads the six TikTok videos for 14–19 Dec the same day; on
