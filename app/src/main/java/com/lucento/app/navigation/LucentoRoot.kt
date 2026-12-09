@@ -533,10 +533,15 @@ private fun MainScaffold(preferences: UserPreferences, navController: NavHostCon
     // Part D: after setup, the dock's + is ringed until it is used (Home clears this once anything is recorded).
     val spotlightAdd = !preferences.addSpotlightSeen && !guidePending && preferences.onboardingComplete
     // Keyed on the destination too: when a step's work (the composer) ends on a tab, the guide comes back over it.
+    // Nothing is pushed before the NavHost has set its graph (it is composed during layout, inside BoxWithConstraints,
+    // which can come after this effect): navigating then threw "You must call setGraph() before calling getGraph()" and
+    // closed the app as setup began, on a HUAWEI nova 5T / Android 10 (Play vitals, 0.5.22). The effect runs again
+    // once the start destination is on the back stack.
     LaunchedEffect(guidePending, backStackEntry?.destination?.route) {
+        if (navController.currentDestination == null) return@LaunchedEffect
         val onGuide = navController.currentDestination?.hasRoute(GuideRoute::class) == true
         val onTab = navController.currentDestination.primaryKey() != null
-        if (guidePending && !onGuide && (onTab || navController.currentDestination == null)) push(GuideRoute)
+        if (guidePending && !onGuide && onTab) push(GuideRoute)
         // Finished elsewhere (or by a restore): the guide steps aside.
         if (!guidePending && onGuide) navController.popBackStack(GuideRoute, inclusive = true)
     }
@@ -544,8 +549,10 @@ private fun MainScaffold(preferences: UserPreferences, navController: NavHostCon
     // A Lucento Shared code's link opened, or a code scanned elsewhere (docs/shared/JOIN_CODES.md): Lucento Shared shows
     // whose Shared Space it is and asks to join from there. Never over the guided setup; once per code.
     val joinCode by appViewModel.pendingJoinCode.collectAsStateWithLifecycle()
-    LaunchedEffect(joinCode, guidePending) {
-        if (joinCode == null || guidePending) return@LaunchedEffect
+    // Waits for the NavHost's graph like the guide above (a link can open Lucento cold).
+    val navReady = backStackEntry != null
+    LaunchedEffect(joinCode, guidePending, navReady) {
+        if (joinCode == null || guidePending || !navReady) return@LaunchedEffect
         if (navController.currentDestination?.hasRoute(SharedSpaceRoute::class) != true) push(SharedSpaceRoute())
     }
 
@@ -554,8 +561,9 @@ private fun MainScaffold(preferences: UserPreferences, navController: NavHostCon
     val widgetLaunch by com.lucento.app.feature.widget.WidgetLaunches.pending.collectAsStateWithLifecycle()
     // Speak or Scan asked of a composer that is already open: push() would only bring it back as it was.
     var composerRestart by remember { mutableStateOf<ComposerStart?>(null) }
-    LaunchedEffect(widgetLaunch, guidePending) {
+    LaunchedEffect(widgetLaunch, guidePending, navReady) {
         val launch = widgetLaunch ?: return@LaunchedEffect
+        if (!navReady) return@LaunchedEffect // kept (not consumed) until the NavHost has its graph
         if (!com.lucento.app.feature.widget.WidgetLaunches.consume(launch) || guidePending) return@LaunchedEffect
         when (launch) {
             is com.lucento.app.feature.widget.WidgetLaunch.Composer -> {

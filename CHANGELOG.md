@@ -1,9 +1,29 @@
 # Changelog
 
-> Current through 0.5.22 (version code 27, 2026-12-01). Each release lists what changed for people using the app, with
+> Current through 0.5.24 (version code 29, 2026-12-09). Each release lists what changed for people using the app, with
 > its pull request numbers; the tests and CI runs behind each change stay in `docs/handover/CURRENT_STATUS.md`. Work
 > merged between 2026-11-01 and the first Google Play build, 0.5.0 (version code 5), such as Lucento Pro, Lucento
 > Shared, wallets in other currencies, themes and Awards, is not itemised here; `CURRENT_STATUS.md` records it.
+
+## 0.5.24 (version code 29) — 2026-12-09
+
+0.5.23 with two fixes from a tester's Huawei nova 5T (Android 10) on 0.5.22 (#188).
+
+- **Setup no longer closes the app:** on some slower phones, Lucento closed as guided setup began, right after
+  "Continue to set up" (Play vitals: "You must call setGraph() before calling getGraph()"). Setup now opens only once the
+  app's screens are ready (#188).
+- **Home's shortcuts stay in one row at "Large" text** on a 360 dp phone (115 %): the labels shrink a little, never
+  below 10.5 sp; from 130 % text they still wrap to two rows (#188).
+
+## 0.5.23 (version code 28) — 2026-12-09
+
+0.5.22 with Home fitted to narrower phones (360 dp wide, such as many budget Android phones); nothing else in the app
+changed (#186).
+
+- **Home on narrow phones:** the net worth card keeps Assets and Debts & loans side by side, and the shortcuts stay in
+  one row, whenever they fit; they stack or wrap only with large text or very long amounts (#186).
+- **"Dashboard"** is no longer cut off with larger text on a narrow phone: the sync status shows its icon alone first
+  (#186).
 
 ## 0.5.22 (version code 27) — 2026-12-01
 
