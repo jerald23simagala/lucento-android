@@ -1929,9 +1929,23 @@ private fun ShortcutRow(
             val column = (maxWidth - ShortcutGap * (across - 1)) / across
             return column >= maxOf(ShortcutTileSize, widestLabel(style) + ShortcutLabelInset * 2)
         }
+        // Below 130 % text a label may shrink a little more to keep one row (a nova 5T at its 115 % "Large" text wrapped:
+        // "Milestones" needs 68 dp of a 60 dp label), but never below 95 % of the small label at 100 % text (10.5 sp);
+        // from 130 % the row wraps instead.
+        fun shrunkToFit(across: Int): androidx.compose.ui.text.TextStyle? {
+            val small = typography.labelSmall
+            if (density.fontScale >= 1.3f) return null
+            val column = (maxWidth - ShortcutGap * (across - 1)) / across
+            if (column < ShortcutTileSize) return null
+            val scale = (column - ShortcutLabelInset * 2) / widestLabel(small) * 0.98f
+            val size = small.fontSize * scale
+            return if (size.value * density.fontScale >= small.fontSize.value * 0.95f) small.copy(fontSize = size) else null
+        }
+        val shrunk = shrunkToFit(items.size)
         val (perRow, labelStyle) = when {
             fits(items.size, typography.labelMedium) -> items.size to typography.labelMedium
             fits(items.size, typography.labelSmall) -> items.size to typography.labelSmall
+            shrunk != null -> items.size to shrunk
             fits(3, typography.labelMedium) -> 3 to typography.labelMedium
             else -> 2 to typography.labelMedium // large text: two across so labels never break mid-word
         }.let { (n, style) -> n.coerceAtLeast(1) to style }
