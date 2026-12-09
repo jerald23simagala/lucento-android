@@ -15,6 +15,21 @@ resolved items are kept at the bottom for traceability.
 | **Unverified** | Not checked |
 | **Blocked** | Attempted, but denied by permissions or tooling |
 
+## Narrow phones: Home layout (2026-12-08, `fix/compact-phone-home`)
+
+- **NP-K1 (Verified).** Before this branch, every 360 dp phone (a Huawei nova 5T in a tester's photo) stacked the net
+  worth card's Assets and Debts & loans (fixed 330 dp limit) and wrapped the five shortcuts 3 + 2 (fixed 340 dp limit),
+  so Home looked unlike the 411 dp store screenshots. Both now measure their text; at 115 % text "Dashboard" was cut to
+  "Dashboa…", now the sync chip drops its words first. Checked on the API 35 emulator at 411 dp and at 360 dp with
+  100 / 115 / 130 / 200 % text; not yet seen on a real 360 dp phone.
+- **NP-K2 (Verified, emulator).** `FittingText` (AmountText.kt) can stay undrawn ("ready" never set) when an amount's text
+  and its row's layout change in the same frame: an interim version of the card that chose its icon size from the
+  hidden amounts left Assets and Debts & loans blank after Hide → Show. The card now measures the real amounts, so its
+  layout never changes on Hide / Show; the underlying `FittingText` behaviour is not fixed or understood yet.
+- **NP-K3 (Inferred).** On a 360 dp phone everything is still ~14 % larger relative to the screen than in the 411 dp store
+  shots (same sp/dp sizes, narrower screen). That is standard Android behaviour; a smaller type step for narrow phones
+  would be a separate design decision.
+
 ## Lucento Shared invite codes (2026-11-30, `feature/shared-qr-invite`)
 
 - **QR-K1 (Resolved 2026-12-01).** Seen end to end with two signed-in accounts on two phones: the owner's run on 0.5.21
