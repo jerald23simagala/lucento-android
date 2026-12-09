@@ -516,6 +516,11 @@ private fun HomeHeader(
     bell: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    // When "Dashboard" itself would be cut ("Dashboa…" at 115 % on a 360 dp phone, Nova 5T report 2026-12-08), the
+    // sync chip gives up its words first; it's announced in full either way.
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val fontScale = LocalDensity.current.fontScale
+    var chipIconOnly by remember(width, fontScale, status) { mutableStateOf(false) }
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -530,9 +535,10 @@ private fun HomeHeader(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow || it.isLineEllipsized(0)) chipIconOnly = true },
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            SyncStatusChip(status, syncDetails, onClick = onOpenSyncSettings)
+            SyncStatusChip(status, syncDetails, onClick = onOpenSyncSettings, iconOnly = chipIconOnly)
             bell?.invoke()
             ProfileButton()
         }
@@ -803,7 +809,7 @@ private fun dueLabel(dueDate: LocalDate, overdue: Boolean, today: LocalDate): St
  * While syncing the icon turns (still with reduced motion).
  */
 @Composable
-private fun SyncStatusChip(status: CloudStatus, details: SyncDetails, onClick: () -> Unit) {
+private fun SyncStatusChip(status: CloudStatus, details: SyncDetails, onClick: () -> Unit, iconOnly: Boolean = false) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -862,9 +868,9 @@ private fun SyncStatusChip(status: CloudStatus, details: SyncDetails, onClick: (
             Icon(icon, contentDescription = null, tint = tone.content, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = angle })
             // At large text sizes, or at 130 % on a narrow phone, the icon alone keeps "Dashboard" whole (critic r3); the
             // status is still announced in full.
-            val iconOnly = largeText() ||
+            val wordless = iconOnly || largeText() ||
                 (LocalDensity.current.fontScale >= 1.3f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 400)
-            if (!iconOnly) {
+            if (!wordless) {
                 Spacer(Modifier.width(Spacing.xs))
                 Text(label, style = MaterialTheme.typography.labelMedium, color = tone.content, maxLines = 1)
             }
@@ -1302,6 +1308,7 @@ private fun quickLinkName(feature: Feature): String = when (feature) {
 // The card's face (Figma "Net wallet balance") comes from the theme (LucentoTheme.spec.balanceCard): the same in light
 // and dark mode, like a physical card.
 private val CardFigureStyle = AmountStyles.large.copy(fontSize = 20.sp, letterSpacing = (-0.5).sp)
+private val CardFigureIconGap = 7.dp
 
 /**
  * The dashboard's focal point, drawn as a physical card: ID-1 proportions (it only grows for large text), a soft drop
@@ -1418,11 +1425,32 @@ private fun WalletBalanceCard(state: HomeUiState, composition: NetWorthCompositi
                 Column {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(face.ink.copy(alpha = 0.14f)))
                     Spacer(Modifier.height(Spacing.sm))
-                    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                    if (cardWidth >= 330.dp * textScale) {
+                    // Side by side whenever both figures fit (Nova 5T report, 2026-12-08: a fixed 330 dp limit stacked
+                    // them on every 360 dp phone, which made the card tall and unlike a card). Measure the labels and
+                    // amounts at full size; shrink the line icons, then leave them out, before giving up the row; stack
+                    // only when even that would squeeze an amount (large text, very long amounts).
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    // The real amounts even while they're hidden, so Hide / Show never reshapes the card.
+                    val wholeUnits = com.lucento.app.core.designsystem.component.LocalWholeUnits.current
+                    val assetsText = MoneyFormatter.formatSigned(composition.totalAssets, showPlus = false, wholeUnits = wholeUnits)
+                    val owedText = MoneyFormatter.formatSigned(owed, showPlus = false, wholeUnits = wholeUnits)
+                    fun textWidth(text: String, style: androidx.compose.ui.text.TextStyle): Dp = with(density) {
+                        measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toDp()
+                    }
+                    val column = (cardWidth - Spacing.md * 3) / 2
+                    fun fits(iconScale: Float, label: String, amount: String, iconWidth: Dp): Boolean {
+                        val icon = if (iconScale > 0f) iconWidth * iconScale + CardFigureIconGap else 0.dp
+                        return icon + maxOf(textWidth(label, labelStyle), textWidth(amount, CardFigureStyle)) <= column
+                    }
+                    val iconScale = listOf(1f, 0.7f, 0f).firstOrNull { scale ->
+                        fits(scale, "Assets", assetsText, 46.dp) && fits(scale, "Debts & loans", owedText, 38.dp)
+                    }
+                    if (iconScale != null) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                            CardFigure(com.lucento.app.R.drawable.ic_dash_wallet, 46.dp, "Assets", composition.totalAssets, Modifier.weight(1f))
-                            CardFigure(com.lucento.app.R.drawable.ic_dash_layers, 38.dp, "Debts & loans", owed, Modifier.weight(1f))
+                            CardFigure(com.lucento.app.R.drawable.ic_dash_wallet, 46.dp, "Assets", composition.totalAssets, Modifier.weight(1f), iconScale)
+                            CardFigure(com.lucento.app.R.drawable.ic_dash_layers, 38.dp, "Debts & loans", owed, Modifier.weight(1f), iconScale)
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -1490,17 +1518,27 @@ private fun BalanceInfo() {
 }
 
 @Composable
-private fun CardFigure(@androidx.annotation.DrawableRes icon: Int, iconWidth: Dp, label: String, money: Money, modifier: Modifier) {
+private fun CardFigure(
+    @androidx.annotation.DrawableRes icon: Int,
+    iconWidth: Dp,
+    label: String,
+    money: Money,
+    modifier: Modifier,
+    iconScale: Float = 1f,
+) {
     val face = LucentoTheme.spec.balanceCard
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // Line icons drawn in the Sunrise muted ink; tinted to the theme's.
-        Image(
-            painterResource(icon),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(face.inkMuted),
-            modifier = Modifier.size(width = iconWidth, height = 42.dp),
-        )
-        Spacer(Modifier.width(7.dp))
+        // Line icons drawn in the Sunrise muted ink; tinted to the theme's. Smaller (or left out) on a narrow card so
+        // the two figures keep sharing a row.
+        if (iconScale > 0f) {
+            Image(
+                painterResource(icon),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(face.inkMuted),
+                modifier = Modifier.size(width = iconWidth * iconScale, height = 42.dp * iconScale),
+            )
+            Spacer(Modifier.width(CardFigureIconGap))
+        }
         Column {
             Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = face.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(5.dp))
@@ -1877,21 +1915,36 @@ private fun ShortcutRow(
         module(Feature.RECURRING, tones.scheduled) { actions.onOpenRecurring(null) },
     )
     val haptics = rememberHaptics()
-    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val typography = MaterialTheme.typography
+    val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val perRow = when {
-            maxWidth >= 340.dp * textScale -> items.size.coerceAtLeast(1)
-            textScale >= 1.5f -> 2 // large text: two across so labels never break mid-word
-            else -> 3
+        // Measured, not a fixed width (Nova 5T report, 2026-12-08): a 360 dp phone has 320 dp here, and five shortcuts
+        // fit in one row as long as the longest label does. Try the normal label, then the small one, before wrapping;
+        // a label is never cut or broken mid-word because the column is never narrower than it.
+        fun widestLabel(style: androidx.compose.ui.text.TextStyle): Dp = with(density) {
+            items.maxOf { measurer.measure(it.label, style, maxLines = 1, softWrap = false).size.width }.toDp()
         }
+        fun fits(across: Int, style: androidx.compose.ui.text.TextStyle): Boolean {
+            val column = (maxWidth - ShortcutGap * (across - 1)) / across
+            return column >= maxOf(ShortcutTileSize, widestLabel(style) + ShortcutLabelInset * 2)
+        }
+        val (perRow, labelStyle) = when {
+            fits(items.size, typography.labelMedium) -> items.size to typography.labelMedium
+            fits(items.size, typography.labelSmall) -> items.size to typography.labelSmall
+            fits(3, typography.labelMedium) -> 3 to typography.labelMedium
+            else -> 2 to typography.labelMedium // large text: two across so labels never break mid-word
+        }.let { (n, style) -> n.coerceAtLeast(1) to style }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items.chunked(perRow).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ShortcutGap)) {
                     row.forEach { item ->
                         Column(
                             Modifier
                                 .weight(1f)
-                                .clip(MaterialTheme.shapes.medium)
+                                // Small corners: the label may run close to the column's edge, and a large corner
+                                // radius would clip its first and last letters.
+                                .clip(RoundedCornerShape(ShortcutPressCorner))
                                 .clickable(role = Role.Button, onClickLabel = if (item.off != null) "Turn on or hide" else "Open ${item.spoken}") {
                                     haptics.tick()
                                     item.onClick()
@@ -1904,7 +1957,7 @@ private fun ShortcutRow(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 item.label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = labelStyle,
                                 color = if (item.off != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
@@ -1933,10 +1986,18 @@ private fun ShortcutRow(
     }
 }
 
+/** A shortcut's square; active and switched-off tiles share it so labels line up. */
+private val ShortcutTileSize = 54.dp
+// No gap between columns: the 54 dp tiles already sit ~10 dp apart inside them, and the labels get that room.
+private val ShortcutGap = 0.dp
+private val ShortcutPressCorner = 8.dp
+/** Room kept free at each end of a label so the pressed shape's corners never touch a letter. */
+private val ShortcutLabelInset = 2.dp
+
 @Composable
 private fun ShortcutTile(icon: ImageVector, tone: TonePair) {
     Box(
-        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(tone.container),
+        Modifier.size(ShortcutTileSize).clip(RoundedCornerShape(16.dp)).background(tone.container),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tone.content, modifier = Modifier.size(26.dp))
@@ -1949,10 +2010,10 @@ private fun OffModuleTile(icon: ImageVector) {
     val colors = MaterialTheme.colorScheme
     val dash = colors.outline.copy(alpha = 0.55f)
     // Same 54dp footprint as an active tile, so labels line up; the badge overhangs the corner by 4dp.
-    Box(Modifier.size(54.dp)) {
+    Box(Modifier.size(ShortcutTileSize)) {
         Box(
             Modifier
-                .size(54.dp)
+                .size(ShortcutTileSize)
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.surfaceContainerLow)
                 .drawBehind {
