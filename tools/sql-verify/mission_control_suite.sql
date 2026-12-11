@@ -24,6 +24,8 @@ declare
   v_mix uuid := gen_random_uuid(); -- Mila: a hand-written CLOUD-only GRANT, then everything for 30 days
   v_odd uuid := gen_random_uuid(); -- Otto: a hand-written GRANT for the subscription product
   v_ev uuid := gen_random_uuid();  -- Eve: an account whose emails are in the delivery log, then deleted
+  v_early uuid := gen_random_uuid();  -- Rosa: an early user who gets 90 days and the thank-you note
+  v_early2 uuid := gen_random_uuid(); -- Lee: an early user whose name can't go in a greeting
   s_fresh uuid := gen_random_uuid(); s_stale uuid := gen_random_uuid(); s_jwt uuid := gen_random_uuid(); s_two uuid := gen_random_uuid();
   s_old uuid := gen_random_uuid(); s_fresh2 uuid := gen_random_uuid();
   h_life text := encode(sha256(convert_to('mc-token-lifetime-carla', 'UTF8')), 'hex');
@@ -902,6 +904,28 @@ begin
                       and v_k ->> 'error' = 'no_verified_email' and v_before ->> 'recipient' = 'ops@lucento-test.invalid' and v_t = 'no_grant'
                  then 'ok  E2 the quota counts both products, Lucento''s by domain (addresses or not); template emails go only to verified accounts or the admin'
                  else 'FAIL E2 ' || left(coalesce(v_j -> 'quota', 'null'::jsonb)::text, 200) || ' ' || coalesce(v_k::text, '') || ' ' || coalesce(v_t, '') end;
+
+  -- The early-user note (owner 2026-12-11) needs a running grant, greets by the first word of the name, and drops a
+  -- name it can't trust rather than put it in a greeting.
+  insert into auth.users (id, email, email_confirmed_at, aud, role, raw_user_meta_data) values
+    (v_early, 'rosa@lucento-test.invalid', now(), 'authenticated', 'authenticated', '{"full_name": "  Rosa Linda Cruz"}'),
+    (v_early2, 'lee@lucento-test.invalid', now(), 'authenticated', 'authenticated', '{"name": "<b>Lee</b>"}');
+  perform pg_temp.as_admin(v_admin, s_fresh, 'aal2', interval '1 hour');
+  v_t := (mc_api.email_send_prepare('early_user_thanks', v_early)) ->> 'error';
+  v_j := mc_api.grant_pro(v_early, 'days_90', 'Early user (first 50)');
+  v_k := mc_api.email_send_prepare('early_user_thanks', v_early);
+  perform mc_api.grant_pro(v_early2, 'days_90', 'Early user (first 50)');
+  v_before := mc_api.email_send_prepare('early_user_thanks', v_early2);
+  execute 'reset role';
+  r := r || case when v_t = 'no_grant' and (v_j ->> 'ok')::boolean
+                      and v_k ->> 'recipient' = 'rosa@lucento-test.invalid'
+                      and v_k #>> '{context,first_name}' = 'Rosa' and v_k #>> '{context,kind}' = 'days_90'
+                      and (v_k #>> '{context,ends_at}')::timestamptz between now() + interval '89 days' and now() + interval '91 days'
+                      and v_before -> 'context' ? 'first_name' and v_before #>> '{context,first_name}' is null
+                      and (select template from mc.email_sends where id = (v_k ->> 'send_id')::uuid) = 'early_user_thanks'
+                 then 'ok  E2b the early-user note needs a running grant, carries its end date and greets by first name (or none)'
+                 else 'FAIL E2b ' || coalesce(v_t, '') || ' ' || coalesce(v_j::text, '') || ' ' || left(coalesce(v_k::text, ''), 300) || ' ' || left(coalesce(v_before::text, ''), 200) end;
+  delete from auth.users where id in (v_early, v_early2);
 
   -- One secret per purpose: the backup's can report the backup and nothing else (security review L10).
   v_bsecret := mc.rotate_ingest_secret('backup');

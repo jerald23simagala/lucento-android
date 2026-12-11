@@ -18,7 +18,7 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm run concur
 ```
 
 Exit code 0 means every check passed. Each suite runs on a fresh database; the output lists every check, for example
-`ok  C9 partner updates/deletes of wallets … affect 0 rows`, and ends with the total (14 suites, 630 checks on 2026-11-30; earlier 13 suites, 573 checks on
+`ok  C9 partner updates/deletes of wallets … affect 0 rows`, and ends with the total (14 suites, 631 checks on 2026-12-11; earlier 13 suites, 573 checks on
 2026-11-22, both variants). Run both variants: a migration must be safe whichever default privileges the project has.
 
 `node run.mjs <migrations dir> <suite.sql> [skip …]` runs one suite. By default it skips `usage_events_purge_schedule`,
