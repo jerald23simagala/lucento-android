@@ -879,6 +879,26 @@ begin
                       and v_j ->> 'blank' = v_j ->> 'all'
                  then 'ok  O4b filters take several values: any within one filter, all filters together; blanks mean no filter'
                  else 'FAIL O4b ' || v_j::text end;
+
+  -- Account kind (owner 2026-12-11): customers leave out admin logins (current or former) and internal accounts.
+  perform pg_temp.as_admin(v_admin, s_fresh, 'aal2', interval '1 hour');
+  v_j := jsonb_build_object(
+    'all', mc_api.list_users() -> 'total',
+    'customer', mc_api.list_users(p_kind := 'customer') -> 'total',
+    'internal', mc_api.list_users(p_kind := 'internal'),
+    'admin', mc_api.list_users(p_kind := 'admin') -> 'total',
+    'every', mc_api.list_users(p_kind := 'customer,internal,admin') -> 'total',
+    'customer_free', mc_api.list_users(p_kind := 'customer', p_plan := 'free') -> 'total',
+    'free', mc_api.list_users(p_plan := 'free') -> 'total');
+  execute 'reset role';
+  select count(*) into v_n from auth.users u where u.id not in (v_admin, v_admin2, v_off, v_h);
+  r := r || case when (v_j ->> 'customer')::integer = v_n
+                      and (v_j #>> '{internal,total}')::integer = 1 and v_j #>> '{internal,rows,0,email}' = 'founder-personal@lucento-test.invalid'
+                      and (v_j ->> 'admin')::integer = 3
+                      and v_j ->> 'every' = v_j ->> 'all'
+                      and (v_j ->> 'customer_free')::integer <= (v_j ->> 'free')::integer
+                 then 'ok  O4c the directory can show customers only (no admin logins, no internal accounts), or just those'
+                 else 'FAIL O4c customers=' || v_n || ' ' || left(v_j::text, 400) end;
   select count(*) into v_n from mc.audit_log where action = 'access.profile_open' and target_user_id = v_c and admin_id = v_admin;
   r := r || case when v_n = 1 and (v_before ->> 'ok')::boolean
                       and v_before #>> '{plan,label}' = 'lifetime'
