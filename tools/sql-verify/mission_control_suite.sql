@@ -853,6 +853,32 @@ begin
   r := r || case when (v_j ->> 'total')::integer = 3 and (v_k ->> 'total')::integer = 1
                       and v_k #>> '{rows,0,email}' = 'carla@lucento-test.invalid' and v_k #>> '{rows,0,app_version}' = '0.6.0'
                  then 'ok  O4 the directory searches and filters by plan' else 'FAIL O4 ' || left(coalesce(v_j::text, ''), 300) end;
+
+  -- Several values per filter (owner 2026-12-11): any value within a filter, every filter together.
+  perform pg_temp.as_admin(v_admin, s_fresh, 'aal2', interval '1 hour');
+  v_j := jsonb_build_object(
+    'lifetime', mc_api.list_users(p_plan := 'lifetime') -> 'total', 'free', mc_api.list_users(p_plan := 'free') -> 'total',
+    'both', mc_api.list_users(p_plan := ' lifetime,,free ') -> 'total',
+    'paid', mc_api.list_users(p_plan := 'paid') -> 'total', 'paid_life', mc_api.list_users(p_plan := 'paid,lifetime') -> 'total',
+    'active', mc_api.list_users(p_status := 'active') -> 'total', 'unconf', mc_api.list_users(p_status := 'unconfirmed') -> 'total',
+    'statuses', mc_api.list_users(p_status := 'active,unconfirmed') -> 'total',
+    'v060', mc_api.list_users(p_version := '0.6.0') -> 'total', 'none', mc_api.list_users(p_version := 'not_reported') -> 'total',
+    'versions', mc_api.list_users(p_version := '0.6.0,not_reported') -> 'total',
+    'today', mc_api.list_users(p_activity := 'today') -> 'total', 'idle', mc_api.list_users(p_activity := 'inactive_30d') -> 'total',
+    'acts', mc_api.list_users(p_activity := 'today,inactive_30d') -> 'total',
+    'and', mc_api.list_users(p_plan := 'lifetime,free', p_version := '0.6.0') -> 'total',
+    'all', mc_api.list_users() -> 'total', 'blank', mc_api.list_users(p_plan := ' , ') -> 'total');
+  execute 'reset role';
+  r := r || case when (v_j ->> 'both')::integer = (v_j ->> 'lifetime')::integer + (v_j ->> 'free')::integer
+                      and (v_j ->> 'free')::integer > 0
+                      and v_j ->> 'paid_life' = v_j ->> 'paid'
+                      and (v_j ->> 'statuses')::integer = (v_j ->> 'active')::integer + (v_j ->> 'unconf')::integer
+                      and (v_j ->> 'versions')::integer = (v_j ->> 'v060')::integer + (v_j ->> 'none')::integer
+                      and (v_j ->> 'acts')::integer = (v_j ->> 'today')::integer + (v_j ->> 'idle')::integer
+                      and (v_j ->> 'and')::integer between 1 and (v_j ->> 'v060')::integer
+                      and v_j ->> 'blank' = v_j ->> 'all'
+                 then 'ok  O4b filters take several values: any within one filter, all filters together; blanks mean no filter'
+                 else 'FAIL O4b ' || v_j::text end;
   select count(*) into v_n from mc.audit_log where action = 'access.profile_open' and target_user_id = v_c and admin_id = v_admin;
   r := r || case when v_n = 1 and (v_before ->> 'ok')::boolean
                       and v_before #>> '{plan,label}' = 'lifetime'
