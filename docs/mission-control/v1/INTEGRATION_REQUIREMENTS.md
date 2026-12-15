@@ -68,7 +68,7 @@ emails. No receiving (support arrives through the app, FD-V4).
 
 | Requirement | Detail |
 |---|---|
-| Plan | **Free tier for now (FD-V1).** 100/day and 3,000/month, shared with KlaroPH. Enter those limits in Mission Control Settings (Resend documents no usage API); the meter warns at 70 % and 90 % |
+| Plan | **Resend Pro since 2026-11-30** (was free, FD-V1): 50,000 a month with no daily cap, shared with KlaroPH. Enter the limits in Mission Control Settings, 50000 for both (Resend documents no usage API; owner task OT-45); the meter warns at 70 % and 90 % |
 | Webhook | *Resend › Webhooks › Add*: `https://mission.lucentoapp.com/api/webhooks/resend`, events `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.failed`. Signing secret → `RESEND_WEBHOOK_SECRET` |
 | Sending key | A new key with **sending access limited to `send.lucentoapp.com`** → `RESEND_SEND_KEY` |
 | Reading key | A full-access key used only for listing emails → `RESEND_READ_KEY` (never used to send) |
