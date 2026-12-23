@@ -179,8 +179,10 @@ fun TransactionComposerScreen(
     // ---------------------------------------------------------------- speech (VoiceInput, shared with Ask Lucento)
     // Spoken messages are sent as soon as listening ends; "Edit message" fixes the wording. Words heard when the person
     // leaves mid-sentence go back into the field, unsent.
+    // Amounts sized for the main currency, in every example on this screen.
+    val examples = com.lucento.app.domain.capture.EntryExamples.forCurrency(state.mainCurrency.orEmpty())
     val voice = rememberVoiceInput(
-        example = "Dinner 450, parking 90",
+        example = "Dinner ${examples.dinner}, groceries ${examples.groceries}",
         onlineAllowed = viewModel::onlineVoiceAllowed,
         onAllowOnline = viewModel::allowOnlineVoice,
         onNotice = { notice = it },
@@ -260,7 +262,6 @@ fun TransactionComposerScreen(
         }
         Hairline()
 
-        val examples = com.lucento.app.domain.capture.EntryExamples.forCurrency(state.mainCurrency.orEmpty())
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),

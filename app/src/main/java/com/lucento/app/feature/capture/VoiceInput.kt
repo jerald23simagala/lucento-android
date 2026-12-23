@@ -53,8 +53,8 @@ class VoiceInput internal constructor(
     context: Context,
     private val scope: CoroutineScope,
     private val haptics: Haptics,
-    /** Something to try saying, in the listening sheet and the speech service's window. */
-    internal val example: String,
+    /** Something to try saying, in the listening sheet and the speech service's window; it can change with the currency. */
+    private val exampleState: State<String>,
     private val callbacks: State<VoiceCallbacks>,
     // Saveable: the speech service's window can answer after a rotation, and the online-voice question can be open.
     private val listenedOffline: MutableState<Boolean>,
@@ -63,6 +63,7 @@ class VoiceInput internal constructor(
     private val askingOnlineState: MutableState<Boolean>,
 ) {
     private val appContext = context.applicationContext
+    internal val example: String get() = exampleState.value
     internal val capture = VoiceCapture(appContext) { onEnd(it) }
     internal var window: ActivityResultLauncher<Intent>? = null
     internal var microphone: ActivityResultLauncher<String>? = null
@@ -208,11 +209,12 @@ fun rememberVoiceInput(
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val callbacks = rememberUpdatedState(VoiceCallbacks(onlineAllowed, onAllowOnline, onNotice, onHeard, onLeft))
+    val currentExample = rememberUpdatedState(example)
     val listenedOffline = rememberSaveable { mutableStateOf(false) }
     val micForOnline = rememberSaveable { mutableStateOf(false) }
     val askingOnline = rememberSaveable { mutableStateOf(false) }
     val voice = remember {
-        VoiceInput(context, scope, haptics, example, callbacks, listenedOffline, micForOnline, askingOnline)
+        VoiceInput(context, scope, haptics, currentExample, callbacks, listenedOffline, micForOnline, askingOnline)
     }
     // Set while composing, not in an effect: after the activity is recreated (a rotation while the microphone question
     // was open), a launcher hands over the waiting answer as it registers, and a refused microphone then opens the
