@@ -107,6 +107,17 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
+    fun `the step by step setup continues into the guide and the quick start doesn't`() = runBlocking {
+        repository.completeOnboarding("PHP", ThemeMode.SYSTEM, setOf(Feature.BUDGETS))
+        assertEquals(com.lucento.app.domain.GuideStep.WALLETS, repository.preferences.first().guideStep)
+        repository.completeOnboarding("PHP", ThemeMode.SYSTEM, setOf(Feature.BUDGETS), guided = false)
+        val quick = repository.preferences.first()
+        assertEquals(null, quick.guideStep)
+        assertTrue(quick.onboardingComplete)
+        assertEquals("PHP", quick.primaryCurrency)
+    }
+
+    @Test
     fun `restoring a file of defaults marks nothing, and a Merge leaves the preferences alone`() = runBlocking {
         repository.applyBackupSettings(
             BackupSettings(onboardingComplete = true, themeMode = "SYSTEM", primaryCurrency = "USD", enabledFeatures = Feature.entries.map { it.key }),

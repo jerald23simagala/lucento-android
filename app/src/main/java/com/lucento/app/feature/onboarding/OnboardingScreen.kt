@@ -416,6 +416,36 @@ fun OnboardingScreen(
         return@AmountsShown
     }
 
+    // The quick start stands over the welcome; the step-by-step setup's Back returns to it.
+    val quickStart by viewModel.quickStart.collectAsStateWithLifecycle()
+    if (quickStart && step == OnboardingViewModel.STEP_WELCOME) {
+        val payFrom by viewModel.payFrom.collectAsStateWithLifecycle()
+        val quickBalance by viewModel.quickBalance.collectAsStateWithLifecycle()
+        val quickBalanceError by viewModel.quickBalanceError.collectAsStateWithLifecycle()
+        val quickBusy by viewModel.quickBusy.collectAsStateWithLifecycle()
+        val usageCounts by viewModel.usageCountsOn.collectAsStateWithLifecycle()
+        BackHandler { if (!quickBusy) viewModel.leaveQuickStart() }
+        LaunchedEffect(Unit) { viewModel.onQuickStartShown() }
+        QuickStartPage(
+            currency = currency,
+            onCurrency = viewModel::selectCurrency,
+            payFrom = payFrom,
+            onPayFrom = viewModel::setPayFrom,
+            balance = quickBalance,
+            onBalance = viewModel::setQuickBalance,
+            balanceError = quickBalanceError,
+            categoryCount = picks.count,
+            usageCounts = usageCounts,
+            onUsageCounts = viewModel::setUsageCounts,
+            busy = quickBusy,
+            error = error,
+            onStart = viewModel::finishQuickStart,
+            onStepByStep = viewModel::next,
+            onBack = viewModel::leaveQuickStart,
+        )
+        return@AmountsShown
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -450,7 +480,7 @@ fun OnboardingScreen(
           Box(Modifier.fillMaxSize().then(if (target == OnboardingViewModel.STEP_WELCOME) Modifier else Modifier.padding(horizontal = Spacing.gutter))) {
             when (target) {
                 OnboardingViewModel.STEP_WELCOME -> WelcomeStep(
-                    onStartFresh = viewModel::next,
+                    onStartFresh = viewModel::getStarted,
                     onSignIn = if (viewModel.syncAvailable) viewModel::startRestore else null,
                     onInvited = if (viewModel.syncAvailable) scanForCode else null,
                     onRestoreFile = if (viewModel.fileRestoreAvailable) {

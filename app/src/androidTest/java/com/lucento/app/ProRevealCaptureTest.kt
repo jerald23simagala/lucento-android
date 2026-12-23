@@ -137,6 +137,9 @@ class ProRevealCaptureTest {
     private fun onboardAndSeed() {
         waitForText("Get started")
         click("Get started")
+        // The quick start comes first; these walks use the step-by-step setup behind it.
+        waitForText("Set up step by step")
+        click("Set up step by step")
         waitForText("Keep it on this phone only")
         click("Keep it on this phone only")
         click("Continue")

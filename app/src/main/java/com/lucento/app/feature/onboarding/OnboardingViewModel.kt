@@ -91,6 +91,114 @@ class OnboardingViewModel(
         }
     }
 
+    // ---------------------------------------------------------------- the quick start (domain/QuickStart)
+
+    /** The quick start's page stands over the welcome; Back returns to the welcome, and it returns from the full setup. */
+    val quickStart: StateFlow<Boolean> = savedState.getStateFlow(KEY_QUICK, false)
+    val payFrom: StateFlow<com.lucento.app.domain.QuickStart.PayFrom> = savedState.getStateFlow<String?>(KEY_PAY_FROM, null)
+        .map { com.lucento.app.domain.QuickStart.PayFrom.fromKey(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.lucento.app.domain.QuickStart.PayFrom.DEFAULT)
+    val quickBalance: StateFlow<String> = savedState.getStateFlow(KEY_QUICK_BALANCE, "")
+    private val _quickBalanceError = MutableStateFlow<String?>(null)
+    val quickBalanceError: StateFlow<String?> = _quickBalanceError
+    private val _quickBusy = MutableStateFlow(false)
+    val quickBusy: StateFlow<Boolean> = _quickBusy
+
+    /** Off until the person turns it on, here or in Settings. */
+    val usageCountsOn: StateFlow<Boolean> = preferences.preferences.map { it.usageCounts }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Get started: the quick start, unless an account is already part of this setup (the full setup handles that). */
+    fun getStarted() {
+        if (signedInEmail.value != null || holdsAccountData.value || wallets == null) {
+            next()
+            return
+        }
+        savedState[KEY_QUICK] = true
+    }
+
+    fun leaveQuickStart() {
+        savedState[KEY_QUICK] = false
+    }
+
+    fun onQuickStartShown() {
+        viewModelScope.launch { usage?.stepViewed(com.lucento.app.domain.UsageCounts.STEP_QUICK) }
+    }
+
+    fun setPayFrom(choice: com.lucento.app.domain.QuickStart.PayFrom) {
+        savedState[KEY_PAY_FROM] = choice.name
+    }
+
+    fun setQuickBalance(text: String) {
+        _quickBalanceError.value = null
+        savedState[KEY_QUICK_BALANCE] = text
+    }
+
+    /** Asked on a setup page, so agreeing counts this first run as started and the page it was asked on as seen. */
+    fun setUsageCounts(on: Boolean) {
+        val counts = usage ?: return
+        viewModelScope.launch {
+            counts.setOptIn(on, duringOnboarding = true)
+            if (on) counts.stepViewed(com.lucento.app.domain.UsageCounts.STEP_QUICK)
+        }
+    }
+
+    /**
+     * Opens Lucento from the quick start: the everyday categories, one account, then the composer for the first entry.
+     * Written in that order, with onboarding marked complete last, so a failure or a closed app leaves onboarding open
+     * and a second try picks up what is already there (categories match by name; the account isn't added twice).
+     */
+    fun finishQuickStart() {
+        val accounts = wallets ?: return
+        if (finishing || picks.value.count == 0) return
+        val code = currency.value
+        val balance = when (val read = com.lucento.app.domain.QuickStart.balance(quickBalance.value, code, com.lucento.app.core.money.MoneyFormatter.decimalSeparator())) {
+            is com.lucento.app.domain.QuickStart.Balance.Problem -> {
+                _quickBalanceError.value = read.message
+                return
+            }
+            is com.lucento.app.domain.QuickStart.Balance.Ready -> read.money
+        }
+        val choice = payFrom.value
+        finishing = true
+        _quickBusy.value = true
+        _error.value = null
+        viewModelScope.launch {
+            val composer = com.lucento.app.feature.widget.WidgetLaunch.Composer(com.lucento.app.feature.capture.ComposerStart.TYPE)
+            try {
+                // An account became part of this setup after all: the full setup checks it before anything is written.
+                if (auth?.currentUserId() != null || syncPreferences?.syncedUserId() != null || syncPreferences?.sharedSpaceOwnerId() != null) {
+                    finishing = false
+                    next()
+                    return@launch
+                }
+                categories.applySelection(picks.value.choices(emptyList()), keepAccountCategories = true)
+                // Any account already here (an earlier try that stopped half-way) is kept and used, never added twice.
+                if (accounts.observeWallets().first().isEmpty()) {
+                    val saved = accounts.create(choice.accountName, choice.walletType, balance)
+                    check(saved is com.lucento.app.data.repository.WalletRepository.SaveResult.Saved) { "account not saved: $saved" }
+                }
+                syncPreferences?.setEnabled(false)
+                // Taken by the main screen once it is up, like a home-screen widget's tap.
+                com.lucento.app.feature.widget.WidgetLaunches.offer(composer)
+                preferences.completeOnboarding(
+                    code, theme.value, Feature.entries.toSet(),
+                    com.lucento.app.domain.SpendType.DEFAULT + choice.spendType, guided = false,
+                )
+                usage?.let { counts -> launch { counts.stepViewed(com.lucento.app.domain.UsageCounts.STEP_QUICK_DONE) } }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("Lucento", "Quick start failed", e)
+                com.lucento.app.feature.widget.WidgetLaunches.consume(composer)
+                _error.value = "That couldn’t be saved. Please try again."
+                finishing = false
+            } finally {
+                _quickBusy.value = false
+            }
+        }
+    }
+
     /** The connected account's email, or null while signed out. */
     val signedInEmail: StateFlow<String?> = (auth?.observeSignedInEmail() ?: kotlinx.coroutines.flow.flowOf(null))
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -1238,6 +1346,9 @@ class OnboardingViewModel(
         const val STEP_CONFIRM = 7
         const val LAST_STEP = STEP_CONFIRM
         private const val KEY_STEP = "step"
+        private const val KEY_QUICK = "quick_start"
+        private const val KEY_PAY_FROM = "quick_pay_from"
+        private const val KEY_QUICK_BALANCE = "quick_balance"
         private const val KEY_FURTHEST = "furthest_step"
         private const val KEY_RESTORE = "restore_stage"
         private const val KEY_CURRENCY = "currency"

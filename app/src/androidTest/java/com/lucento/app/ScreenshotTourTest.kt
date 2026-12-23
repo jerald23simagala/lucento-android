@@ -251,6 +251,10 @@ class ScreenshotTourTest {
         waitForText("Get started")
         shot("01-onboarding-welcome")
         click("Get started")
+        // The quick start comes first; these walks use the step-by-step setup behind it.
+        waitForText("Set up step by step")
+        shot("01-quick-start")
+        click("Set up step by step")
         // "Keep your money safe" comes right after Get started (owner, 2026-11-06). The tour stays offline: no account
         // is connected, everything stays on this phone. (Without sync in the build, this phone is the only choice.)
         waitForText("Keep it on this phone only")
