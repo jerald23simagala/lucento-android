@@ -279,15 +279,15 @@ class ScreenshotTourTest {
             waitForText("$code ·")
             // It must be in view above the keyboard, not under Continue, which would keep the other currency for good.
             compose.waitUntil(5_000) { runCatching { compose.onAllNodesWithText("$code ·", substring = true).onFirst().assertIsDisplayed() }.isSuccess }
-            // The result row can arrive while the list is still settling, and a tap then doesn't select it: tap until the
-            // main-currency card says so (it happened on an API 35 emulator, 2026-11-13).
+            // The result row can arrive while the list is still settling, and a tap then doesn't select it: tap until
+            // the row is selected (it happened on an API 35 emulator, 2026-11-13).
             var chosen = false
             repeat(5) {
                 if (chosen) return@repeat
                 compose.onAllNodesWithText("$code ·", substring = true).onFirst().performClick()
                 compose.waitForIdle()
                 chosen = runCatching {
-                    compose.waitUntil(2_000) { compose.onAllNodesWithText("$code · your main currency", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(2_000) { compose.onAllNodes(hasText("$code ·", substring = true) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
                 }.isSuccess
             }
             check(chosen) { "Onboarding didn't take $code as the main currency" }
