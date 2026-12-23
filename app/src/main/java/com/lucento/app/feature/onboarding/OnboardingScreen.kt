@@ -632,7 +632,7 @@ private fun WelcomeStep(
             Text("Financial clarity, without the complexity.", style = Hierarchy.milestoneTitle)
             Spacer(Modifier.height(10.dp))
             Text(
-                "Track what you spend and plan what’s next. Your records stay on this phone unless you turn on sync.",
+                "Track what you spend and plan what’s next. Your records are kept on this phone, and no account is needed.",
                 style = Hierarchy.lead,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1601,7 +1601,7 @@ private fun ConfirmStep(
                 SummaryTile(
                     label = "Look",
                     value = themeLabel,
-                    detail = if (theme == ThemeMode.SYSTEM) "Light by day, dark at night" else "Always $themeLabel".lowercase().replaceFirstChar { it.uppercase() },
+                    detail = if (theme == ThemeMode.SYSTEM) "Follows your phone’s setting" else "Always $themeLabel".lowercase().replaceFirstChar { it.uppercase() },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     marker = Icons.Outlined.Edit,
                     onClick = { onEdit(OnboardingViewModel.STEP_ESSENTIALS) },
@@ -1627,7 +1627,7 @@ private fun ConfirmStep(
                                     SpotIcon(com.lucento.app.core.designsystem.component.CategoryIcons.forKey(key), ext.categoryTone(key), size = 24.dp)
                                 }
                                 if (groups.size > 3) {
-                                    Text("+${groups.size - 3}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurfaceVariant)
+                                    Text("+${groups.size - 3} groups", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurfaceVariant)
                                 }
                             }
                         }
