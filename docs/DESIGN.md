@@ -123,7 +123,7 @@ balances say "owed", budget states say "Over" / a percentage, and transfers are 
   has usage rules). The vector drawables (`ic_launcher_*`, `ic_splash_mark`, `lucento_symbol`, `lucento_wordmark_*`)
   are lossless conversions of those SVGs. **Approved artwork: never redrawn, retyped or re-tinted** to the UI palette.
   Adaptive icon background `#FFFFFF`. Legacy density PNGs are not shipped: minSdk 26 always uses the adaptive icon.
-- **Mascot** (`LucentoMascot`): **Lumi** (chosen December 2026, in review), a small living light: a blue shell around a
+- **Mascot** (`LucentoMascot`): **Lumi** (chosen December 2026, from 0.5.25), a small living light: a blue shell around a
   golden core, two eyes, no mouth, limbs or accessories. Feeling comes only from the eyes, the body and its brightness.
   Drawn in code (`Lumi.kt`: Canvas paths and gradients, no bitmap, blur or shader), so it is the same from API 26 up and
   at every size; under 48dp it simplifies itself. `docs/mascot/lumi/` holds its numbers (`lumi.js`) and the script that
@@ -134,7 +134,7 @@ balances say "owed", budget states say "Over" / a percentage, and transfers are 
   awards, finished setup, error recovery and the Pro cards. One Lumi per screen; never in transaction lists, reports
   or the bell's payments list. In the composer it is small and still beside the newest reply only. Never to rush, blame or upsell.
 - **Motion:** a few slow floats and uneven blinks, then no frames at all; still when the phone's animations are off.
-- Lucento, the earlier golden character, stays in `docs/mascot/` and `res/drawable-nodpi/mascot_*` until Lumi is approved.
+- Lucento, the earlier golden character, stays in `docs/mascot/` and `res/drawable-nodpi/mascot_*` as source files.
 
 ## Illustrations — "A Brighter Little World"
 Three landscape backgrounds cropped from one painterly sunrise panorama (supplied by the owner) so the style is

@@ -1,9 +1,21 @@
 # Changelog
 
-> Current through 0.5.24 (version code 29, 2026-12-09). Each release lists what changed for people using the app, with
+> Current through 0.5.25 (version code 30, 2026-12-23). Each release lists what changed for people using the app, with
 > its pull request numbers; the tests and CI runs behind each change stay in `docs/handover/CURRENT_STATUS.md`. Work
 > merged between 2026-11-01 and the first Google Play build, 0.5.0 (version code 5), such as Lucento Pro, Lucento
 > Shared, wallets in other currencies, themes and Awards, is not itemised here; `CURRENT_STATUS.md` records it.
+
+## 0.5.25 (version code 30) — 2026-12-23
+
+A quicker start, Lumi, and a Google Play Billing crash fixed. No database change.
+
+- **Quick start:** Get started opens one page (where you usually pay from, an optional balance, the main currency), then
+  the composer for a first expense, with everyday categories ready. **Set up step by step** keeps the full setup.
+- **Lumi**, a small light, replaces the earlier character across the app. The app icon stays the same.
+- **Examples fit the currency:** the amounts suggested in the composer, by voice and on Home suit the main currency.
+- **Clearer first days:** a first expense from an empty account offers to add its balance, setup and Home say that records
+  are kept on this phone, and the currency being searched for stays visible above the keyboard.
+- **Google Play Billing:** an answer Play sends twice no longer closes the app (PB-K1).
 
 ## 0.5.24 (version code 29) — 2026-12-09
 
