@@ -40,7 +40,7 @@ class UsageCountsTest {
         val seen = UsageLedgerLogic.noteWelcome(UsageLedger(), now = 1_000)
         assertTrue(seen.onboardingSeen)
         assertTrue(UsageLedgerLogic.drain(seen.copy(queue = listOf(UsageEvent("onboarding_started")))).isEmpty())
-        val opted = UsageLedgerLogic.optIn(seen, now = 2_000, installId = "install-a")
+        val opted = UsageLedgerLogic.optIn(seen, now = 2_000, installId = "install-a", duringOnboarding = true)
         assertEquals("install-a", opted.installId)
         assertEquals(listOf("onboarding_started"), opted.queue.map { it.name })
         assertEquals(opted.queue, UsageLedgerLogic.drain(opted))
@@ -49,7 +49,7 @@ class UsageCountsTest {
         assertNull(out.installId)
         assertTrue(out.queue.isEmpty())
         assertTrue(UsageLedgerLogic.drain(out).isEmpty())
-        val again = UsageLedgerLogic.optIn(out.copy(onboardingSeen = true), now = 3_000, installId = "install-b")
+        val again = UsageLedgerLogic.optIn(out.copy(onboardingSeen = true), now = 3_000, installId = "install-b", duringOnboarding = true)
         assertEquals("install-b", again.installId)
     }
 
@@ -102,7 +102,7 @@ class UsageCountsTest {
             launchInBackground = { block -> runBlocking { block() } },
         )
         service.noteWelcome()
-        service.setOptIn(true)
+        service.setOptIn(true, duringOnboarding = true)
         assertEquals(listOf("onboarding_started"), store.ledger.queue.map { it.name })
         assertTrue(sent.isEmpty())
         fail = false
@@ -196,4 +196,21 @@ class UsageCountsTest {
     )
 
     private class Store(var ledger: UsageLedger = UsageLedger())
+
+    @Test fun turningCountsOnLaterInSettingsIsNotAFirstRun() {
+        val seen = UsageLedgerLogic.noteWelcome(UsageLedger(), now = 1_000)
+        val later = UsageLedgerLogic.optIn(seen, now = 9_000_000, installId = "install-a", duringOnboarding = false)
+        assertTrue(later.optedIn)
+        assertTrue(later.queue.isEmpty())
+    }
+
+    @Test fun theQuickStartIsCountedWithTheNamesTheServerAlreadyAccepts() {
+        val on = UsageLedger(optedIn = true, installId = "id", onboardingStartedAtMillis = 100)
+        val page = UsageLedgerLogic.stepViewed(on, UsageCounts.STEP_QUICK, now = 150)
+        val done = UsageLedgerLogic.stepViewed(page, UsageCounts.STEP_QUICK_DONE, now = 400)
+        assertEquals(listOf("onboarding_step_viewed", "onboarding_step_viewed"), done.queue.map { it.name })
+        assertEquals(listOf("quick", "quick_done"), done.queue.map { it.props["step"] })
+        assertEquals("300", done.queue.last().props["ms"])
+        assertTrue(UsageLedgerLogic.stepViewed(UsageLedger(), UsageCounts.STEP_QUICK_DONE, now = 1).queue.isEmpty())
+    }
 }

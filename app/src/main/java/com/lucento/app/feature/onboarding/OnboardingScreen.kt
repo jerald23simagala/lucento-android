@@ -227,7 +227,7 @@ fun OnboardingScreen(
         )
     }
 
-    // Anonymous usage counts (opt-in in Settings): one onboarding_step_viewed per screen. Draws nothing.
+    // Anonymous usage counts (opt-in, on the quick start or in Settings): one onboarding_step_viewed per screen. Draws nothing.
     LaunchedEffect(step) { viewModel.onStepShown(step) }
 
     if (switchPrompt) {
@@ -416,6 +416,36 @@ fun OnboardingScreen(
         return@AmountsShown
     }
 
+    // The quick start stands over the welcome; the step-by-step setup's Back returns to it.
+    val quickStart by viewModel.quickStart.collectAsStateWithLifecycle()
+    if (quickStart && step == OnboardingViewModel.STEP_WELCOME) {
+        val payFrom by viewModel.payFrom.collectAsStateWithLifecycle()
+        val quickBalance by viewModel.quickBalance.collectAsStateWithLifecycle()
+        val quickBalanceError by viewModel.quickBalanceError.collectAsStateWithLifecycle()
+        val quickBusy by viewModel.quickBusy.collectAsStateWithLifecycle()
+        val usageCounts by viewModel.usageCountsOn.collectAsStateWithLifecycle()
+        BackHandler { if (!quickBusy) viewModel.leaveQuickStart() }
+        LaunchedEffect(Unit) { viewModel.onQuickStartShown() }
+        QuickStartPage(
+            currency = currency,
+            onCurrency = viewModel::selectCurrency,
+            payFrom = payFrom,
+            onPayFrom = viewModel::setPayFrom,
+            balance = quickBalance,
+            onBalance = viewModel::setQuickBalance,
+            balanceError = quickBalanceError,
+            categoryCount = viewModel.quickPicks(picks).count,
+            usageCounts = usageCounts,
+            onUsageCounts = viewModel::setUsageCounts,
+            busy = quickBusy,
+            error = error,
+            onStart = viewModel::finishQuickStart,
+            onStepByStep = viewModel::next,
+            onBack = { if (!quickBusy) viewModel.leaveQuickStart() },
+        )
+        return@AmountsShown
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -450,7 +480,7 @@ fun OnboardingScreen(
           Box(Modifier.fillMaxSize().then(if (target == OnboardingViewModel.STEP_WELCOME) Modifier else Modifier.padding(horizontal = Spacing.gutter))) {
             when (target) {
                 OnboardingViewModel.STEP_WELCOME -> WelcomeStep(
-                    onStartFresh = viewModel::next,
+                    onStartFresh = viewModel::getStarted,
                     onSignIn = if (viewModel.syncAvailable) viewModel::startRestore else null,
                     onInvited = if (viewModel.syncAvailable) scanForCode else null,
                     onRestoreFile = if (viewModel.fileRestoreAvailable) {
@@ -591,7 +621,9 @@ private fun WelcomeStep(
                 LucentoMascot(
                     size = if (compact) 104.dp else minOf(176.dp, maxHeight * 0.55f),
                     mood = MascotMood.Greeting,
-                    contentDescription = "Lucento, waving hello with a bright torch",
+                    contentDescription = "Lumi, a small light, greeting you",
+                    shadow = true,
+                    appear = true,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.xs),
                 )
             }
@@ -600,7 +632,7 @@ private fun WelcomeStep(
             Text("Financial clarity, without the complexity.", style = Hierarchy.milestoneTitle)
             Spacer(Modifier.height(10.dp))
             Text(
-                "Track what you spend and plan what’s next. Your records stay on this phone unless you turn on sync.",
+                "Track what you spend and plan what’s next. Your records are kept on this phone, and no account is needed.",
                 style = Hierarchy.lead,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -718,7 +750,7 @@ internal fun RestoreFlow(
             Spacer(Modifier.height(Spacing.lg))
             when (stage) {
                 RestoreStage.WARN -> {
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento, ready to help you move")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lumi, ready to help you move")
                     Spacer(Modifier.height(Spacing.md))
                     StepTitle(
                         "Moving to a new phone?",
@@ -795,7 +827,7 @@ internal fun RestoreFlow(
                     LucentoWorkingIndicator(label = "Restoring your account")
                 }
                 RestoreStage.EMPTY -> {
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious)
                     Spacer(Modifier.height(Spacing.md))
                     if (invited) StepTitle(
                         "Set up your own for now",
@@ -818,7 +850,7 @@ internal fun RestoreFlow(
                 }
                 RestoreStage.PLAN_NEEDED -> {
                     // Signed in, the plan doesn't include restoring: say so plainly, not with the sign-in form again.
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious)
                     Spacer(Modifier.height(Spacing.md))
                     StepTitle(
                         "You’re signed in",
@@ -1549,7 +1581,7 @@ private fun ConfirmStep(
                     Spacer(Modifier.height(6.dp))
                     Text("Here’s how it starts. Next: your accounts and budget.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
-                LucentoMascot(size = 128.dp, mood = MascotMood.Success, modifier = Modifier.align(Alignment.TopEnd))
+                LucentoMascot(size = 128.dp, mood = MascotMood.Success, modifier = Modifier.align(Alignment.CenterEnd).padding(top = 14.dp))
             }
             Spacer(Modifier.height(14.dp))
             val themeLabel = when (theme) {
@@ -1569,7 +1601,7 @@ private fun ConfirmStep(
                 SummaryTile(
                     label = "Look",
                     value = themeLabel,
-                    detail = if (theme == ThemeMode.SYSTEM) "Light by day, dark at night" else "Always $themeLabel".lowercase().replaceFirstChar { it.uppercase() },
+                    detail = if (theme == ThemeMode.SYSTEM) "Follows your phone’s setting" else "Always $themeLabel".lowercase().replaceFirstChar { it.uppercase() },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     marker = Icons.Outlined.Edit,
                     onClick = { onEdit(OnboardingViewModel.STEP_ESSENTIALS) },
@@ -1595,7 +1627,7 @@ private fun ConfirmStep(
                                     SpotIcon(com.lucento.app.core.designsystem.component.CategoryIcons.forKey(key), ext.categoryTone(key), size = 24.dp)
                                 }
                                 if (groups.size > 3) {
-                                    Text("+${groups.size - 3}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurfaceVariant)
+                                    Text("+${groups.size - 3} groups", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurfaceVariant)
                                 }
                             }
                         }

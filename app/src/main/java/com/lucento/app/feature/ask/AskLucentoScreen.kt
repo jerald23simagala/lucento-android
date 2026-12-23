@@ -235,7 +235,7 @@ fun AskLucentoScreen(
                         } else {
                             "I answer from your own records, worked out on this phone. Your reports are on Insights."
                         },
-                        mood = if (state.messages.isEmpty()) MascotMood.Greeting else MascotMood.Happy,
+                        mood = if (state.messages.isEmpty()) MascotMood.Greeting else null,
                         mascotSize = 64.dp,
                     )
                     Box {
@@ -269,6 +269,8 @@ fun AskLucentoScreen(
             } else {
                 item(key = "today") { ChatDayDivider("Today") }
             }
+            // Only the newest reply shows Lumi.
+            val newestReply = state.messages.lastOrNull { it !is AskMessage.Question }?.id
             state.messages.forEach { message ->
                 item(key = "m${message.id}") {
                     when (message) {
@@ -277,6 +279,7 @@ fun AskLucentoScreen(
                         }
                         is AskMessage.Answer -> AnswerItem(
                             answer = message,
+                            latest = message.id == newestReply && !state.thinking,
                             onOpenReport = { openReport = it },
                             onTurnOnAi = {
                                 consentFor = state.messages.lastOrNull { it is AskMessage.Question && it.id < message.id }?.let { (it as AskMessage.Question).text }
@@ -299,7 +302,7 @@ fun AskLucentoScreen(
             }
             if (state.thinking) {
                 item(key = "thinking") {
-                    LucentoReply(mood = MascotMood.Curious) { TypingDots() }
+                    LucentoReply(mood = MascotMood.Thinking) { TypingDots() }
                 }
             }
         }
@@ -404,12 +407,14 @@ private fun AiStatus(state: AskUiState, onTurnOn: () -> Unit) {
 @Composable
 private fun AnswerItem(
     answer: AskMessage.Answer,
+    latest: Boolean,
     onOpenReport: (Report) -> Unit,
     onTurnOnAi: () -> Unit,
     onFollowUp: (String) -> Unit,
 ) {
     LucentoReply(
         mood = if (answer.source == AnswerSource.GEMINI) MascotMood.Happy else MascotMood.Curious,
+        latest = latest,
         footer = { SourceLine(answer.source) },
     ) {
         Text(

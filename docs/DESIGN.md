@@ -123,22 +123,18 @@ balances say "owed", budget states say "Over" / a percentage, and transfers are 
   has usage rules). The vector drawables (`ic_launcher_*`, `ic_splash_mark`, `lucento_symbol`, `lucento_wordmark_*`)
   are lossless conversions of those SVGs. **Approved artwork: never redrawn, retyped or re-tinted** to the UI palette.
   Adaptive icon background `#FFFFFF`. Legacy density PNGs are not shipped: minSdk 26 always uses the adaptive icon.
-- **Mascot** (`LucentoMascot`): **Lucento**, a golden orb with a tousled hair crest, cream scarf, brown satchel and a
-  crystal torch whose light reflects financial wellness (thriving → steady → getting tight → concerned → over plan).
-  The canonical spec, tiers, poses and masters live in `docs/mascot/` (`MASCOT_DESIGN_SPEC.md`). In the app,
-  `LucentoMascot(mood, tier)` shows the approved art as 512px WebP sprites (`res/drawable-nodpi/mascot_<tier>_<pose>`:
-  the 2048² masters cropped only of transparent margin, x 298–1778 / y 272–1752, so every pose shares one frame) with
-  the torch glow drawn behind at 100/80/60/42/28 %. The art is never re-tinted, redrawn or regenerated.
-- Tier (`domain/WellnessTier`): Budget hero only — on track at pace → thriving; ahead of pace or no budget → steady;
-  ≥ 80 % used → getting tight; ≤ 10 % left or used exactly → concerned; overspent → over plan. Elsewhere the default
-  is thriving (the everyday look). Moods → poses: Happy hero_neutral · Greeting greeting_happy · Curious thinking ·
-  Success/Celebrate success · Concerned caution (pointing and sleeping ship for later use).
-- Motion: arrives with a small hop (6 % of its height, 4 % below 96dp, +4 % scale, soft spring); Greeting adds two
-  ±4° rocks (≥ 96dp); then a float of 4.5 % (3 % below 96dp) for a few 3.2 s cycles and rest; glow breathes 6 % with
-  it; pose and tier changes cross-fade (300 ms). Amplitudes are ~3× the original guide so the motion reads on a
-  phone. Reduced motion: still, instant swaps.
-- Usage: small and secondary on Home (beside the greeting, 72dp); larger in onboarding (140dp) and empty states.
-  Never on every screen; never competing with a financial figure.
+- **Mascot** (`LucentoMascot`): **Lumi** (chosen December 2026, from 0.5.25), a small living light: a blue shell around a
+  golden core, two eyes, no mouth, limbs or accessories. Feeling comes only from the eyes, the body and its brightness.
+  Drawn in code (`Lumi.kt`: Canvas paths and gradients, no bitmap, blur or shader), so it is the same from API 26 up and
+  at every size; under 48dp it simplifies itself. `docs/mascot/lumi/` holds its numbers (`lumi.js`) and the script that
+  writes `Lumi.kt`: change those, never the Kotlin tables.
+- **Lumi's ground:** `LumiGround` follows the surface, not the theme: `Light`, `Dark`, or `Blue` on blue cards (Home's
+  first card, the plan page, the Pro cards), where the everyday shell would disappear.
+- **Where Lumi appears:** welcome and setup, empty states, the first message and the newest reply in a conversation,
+  awards, finished setup, error recovery and the Pro cards. One Lumi per screen; never in transaction lists, reports
+  or the bell's payments list. In the composer it is small and still beside the newest reply only. Never to rush, blame or upsell.
+- **Motion:** a few slow floats and uneven blinks, then no frames at all; still when the phone's animations are off.
+- Lucento, the earlier golden character, stays in `docs/mascot/` and `res/drawable-nodpi/mascot_*` as source files.
 
 ## Illustrations — "A Brighter Little World"
 Three landscape backgrounds cropped from one painterly sunrise panorama (supplied by the owner) so the style is
@@ -157,18 +153,17 @@ logos or UI in the art.
   11–24 KB; masters and provenance in `docs/design/illustrations/themes/`). All five share one composition (ridges in
   the lower third, a calm sky), so one framing works for every theme. Shown only where nothing needs reading:
   `HeroHorizon` — a 36dp strip of horizon and ridges along the bottom of every `HeroCard` (44dp on `StatementPanel`),
-  below the content and fading up into the panel; `MascotScene` — Lucento standing in the landscape in empty states;
+  below the content and fading up into the panel; `MascotScene` — Lumi standing in the landscape in empty states;
   the onboarding welcome (Sunrise keeps the approved "A Brighter Little World" crop); and the theme picker previews.
   Light-painted scenes are dimmed at night; night scenes (Midnight, Aurora) show as painted.
 - **Pro perk cards** (2026-11-13; owner: "simpler, and add our mascot to make it livelier"): used only on the Pro
   welcome deck's cards and, as small squares, in its collection. Each card's art band is `AwardArtwork.CardBlue` with
   faint doodles (line drawings of money things, drawn in code in white at 10–16 %; the owner asked for them instead
   of plain blue), and a little below its middle, as large as the band allows: one simple soft-3D prop for the perk (a
-  wallet, flags, a telescope…; no people) and Lucento itself (`LucentoMascot`, the approved sprites, never redrawn)
-  pointing with its hand on the prop or standing just beside it, over a soft shadow (`shadow = true`), with one
-  short float after it hops in (`idleCycles`), in a pose that suits the card: it waves on the
-  first, points on every other card, smiles or thinks between, never the same picture on two neighbouring cards, and
-  keeps its cheer for the award. Every card has the same art window (at most 0.55 of the card's width), which the
+  wallet, flags, a telescope…; no people) and Lumi (`LucentoMascot`, `LumiGround.Blue`)
+  just beside it with one short float (`idleCycles`), in an expression that suits the card: wide-eyed on the first,
+  looking at the prop on every other card, calm or curious between, never the same on two neighbouring cards, and its
+  joy is kept for the award. Every card has the same art window (at most 0.55 of the card's width), which the
   pair fills; a card with few words ends with plain card under its words. The props
   match the mascot's render (satin and matte materials, warm light from the upper left). `perk_art_<stop>` (640 px
   square) and `perk_thumb_<stop>` (192 px) in `res/drawable-nodpi`; sources, prompts and provenance in
@@ -236,7 +231,7 @@ files (`res/raw`, register in `docs/design/ANIMATION_ASSETS.md`) through two com
 | Component | Behaviour |
 |---|---|
 | `LucentoLottieAnimation(animation, marker, iterations, playing, onFinished, fallback)` | Day/night variant by theme; one-shots hold the final frame; loops stop when disposed; reduced motion shows a still (final frame for one-shots, first for loops); parse failure → fallback. |
-| `LucentoMascot(mood, tier)` | Mascot with moods: `Happy` (idle ×3, then rests), `Curious` (empty states), `Success` (onboarding done), `Celebrate`, `Concerned` (v0.5: budget nearly or fully used — supportive, never a frown). See `docs/mascot/` for the character. |
+| `LucentoMascot(mood, ground)` | Lumi with moods: `Happy` (idle ×3, then rests), `Curious` (empty states), `Success` (onboarding done), `Celebrate`, `Concerned` (budget nearly or fully used: supportive, never a frown), `Thinking` (reading, answering), `Pointing` (looks left at what to do). See `docs/mascot/lumi/`. |
 | `EmptyIllustration` / `LucentoEmptyState` | Empty-state illustration (200×166dp) that drops out on narrow/short layouts. |
 | `ConfirmationHost(Confirmation)` | Saved check or calm milestone with one line of text, shown **after** a committed write; does not block touches; announced as a live region. Goal halfway/reached and a kept month's budget use it. |
 | `AwardMedal` / `AwardsSheet` / `AwardCeremony` (`feature/awards`) | Awards drawn as medals on neck ribbons in Canvas (struck gold, engraved emblem, ribbon dye per award from `AwardArtwork`; unearned = flat outline with a dashed rim and a progress arc for counted awards). The cabinet shows them two to a shelf; an earned medal replays its ceremony. The ceremony is a modal card: the mascot (Celebrate pose, open palm) presents the medal; complete from the first frame, then the medal pops and swings, a sunburst turns, confetti bursts once, a shine sweeps; confirm haptic; still under reduced motion. |
@@ -346,6 +341,18 @@ Cloud sync) and the profile button. A pinned row stays visible while scrolling: 
 Amounts on cards use the same size for whole units and decimals. Awards (milestones, docs/CALCULATIONS.md) are
 presented once, after the write that earned them, in the award ceremony on Home; several earned together share one
 ceremony ("Also earned"), and none is presented over the open cabinet.
+
+## Quick start (2026-12-22, product audit)
+**Get started** opens one page (`feature/onboarding/QuickStartPage`, `domain/QuickStart`) that is ready to go as it opens:
+where you usually pay from (Cash, Bank account or E-wallet, three radio tiles with a check on the chosen one, stacked from
+1.3× text), the main currency with its lock said beside it, an optional balance, a note on storage and backup, and the
+usage-counts switch, off. The currency can't be changed later, so until it has been on screen the dock names it beside the
+button. On a phone turned sideways the buttons share a row, and wait while the keyboard is up. Someone who starts without
+a balance and spends sees, on Home, why their net worth is below zero, with "Add balance" beside it. Its
+button, **Record my first expense**, writes the everyday categories (12, or the picks made in the step-by-step setup) and the one account, then opens the composer; Home's
+Getting started card carries the rest. **Set up step by step** opens the setup below, unchanged. Someone already signed in
+goes straight to the step-by-step setup, which checks their account first. Typed examples everywhere take amounts sized
+for the main currency (`EntryExamples`): sizes, never exchange rates.
 
 ## Getting started (Sunrise Path, 2026-11-08)
 Onboarding and the guided setup share one structure (owner-approved mockups:

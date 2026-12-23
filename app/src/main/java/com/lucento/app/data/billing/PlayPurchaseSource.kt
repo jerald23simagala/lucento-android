@@ -26,14 +26,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.resume
 
 /**
  * Google Play Billing (Library 9.x) behind [PurchaseSource] (docs/MONETIZATION.md §9). Release builds only: the `.debug`
@@ -80,8 +77,7 @@ class PlayPurchaseSource(
     private suspend fun connected(): Boolean = connecting.withLock {
         if (client.isReady) return@withLock true
         val ok = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
-                val once = AtomicBoolean(false)
+            awaitOnce { answer ->
                 client.startConnection(object : BillingClientStateListener {
                     override fun onBillingSetupFinished(result: BillingResult) {
                         _availability.value = when (result.responseCode) {
@@ -89,7 +85,7 @@ class PlayPurchaseSource(
                             BillingResponseCode.BILLING_UNAVAILABLE, BillingResponseCode.FEATURE_NOT_SUPPORTED -> BillingAvailability.UNAVAILABLE
                             else -> _availability.value
                         }
-                        if (once.compareAndSet(false, true)) cont.resume(result.responseCode == BillingResponseCode.OK)
+                        answer(result.responseCode == BillingResponseCode.OK)
                     }
 
                     // enableAutoServiceReconnection reconnects on the next call; nothing to do here.
@@ -112,9 +108,12 @@ class PlayPurchaseSource(
         return PurchaseQuery.Success(ours.mapNotNull(::record))
     }
 
-    private suspend fun owned(type: String): List<Purchase>? = suspendCancellableCoroutine { cont ->
-        client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { result, list ->
-            cont.resume(if (result.responseCode == BillingResponseCode.OK) list else null)
+    /** Null when Play can't say, or doesn't answer in time: never an empty list, which would read as "owns nothing". */
+    private suspend fun owned(type: String): List<Purchase>? = withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+        awaitOnce { answer ->
+            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { result, list ->
+                answer(if (result.responseCode == BillingResponseCode.OK) list else null)
+            }
         }
     }
 
@@ -150,11 +149,13 @@ class PlayPurchaseSource(
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(ids.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(type).build() })
             .build()
-        return suspendCancellableCoroutine { cont ->
-            client.queryProductDetailsAsync(params) { result, found ->
-                cont.resume(if (result.responseCode == BillingResponseCode.OK) found.productDetailsList else emptyList())
+        return withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+            awaitOnce { answer ->
+                client.queryProductDetailsAsync(params) { result, found ->
+                    answer(if (result.responseCode == BillingResponseCode.OK) found.productDetailsList else emptyList())
+                }
             }
-        }
+        }.orEmpty()
     }
 
     private fun offers(d: ProductDetails): List<PlayOffer> {
@@ -193,9 +194,12 @@ class PlayPurchaseSource(
     override suspend fun acknowledge(purchaseToken: String): Boolean {
         if (!connected()) return false
         val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchaseToken).build()
-        return suspendCancellableCoroutine { cont ->
-            client.acknowledgePurchase(params) { result -> cont.resume(result.responseCode == BillingResponseCode.OK) }
-        }
+        // Unanswered counts as not acknowledged: the next reading tries again.
+        return withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+            awaitOnce { answer ->
+                client.acknowledgePurchase(params) { result -> answer(result.responseCode == BillingResponseCode.OK) }
+            }
+        } == true
     }
 
     override suspend fun consume(purchaseToken: String): Boolean {
@@ -203,10 +207,10 @@ class PlayPurchaseSource(
         val params = ConsumeParams.newBuilder().setPurchaseToken(purchaseToken).build()
         // Bounded: the caller holds the entitlement manager's lock, so a callback that never comes mustn't freeze plans.
         val released = withTimeoutOrNull(CONSUME_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
+            awaitOnce { answer ->
                 client.consumeAsync(params) { result, _ ->
                     if (result.responseCode != BillingResponseCode.OK) Log.w(TAG, "Play didn't release a purchase (code ${result.responseCode})")
-                    cont.resume(result.responseCode == BillingResponseCode.OK)
+                    answer(result.responseCode == BillingResponseCode.OK)
                 }
             }
         }
@@ -261,5 +265,7 @@ class PlayPurchaseSource(
         const val TAG = "LucentoBilling"
         const val CONNECT_TIMEOUT_MS = 10_000L
         const val CONSUME_TIMEOUT_MS = 15_000L
+        /** The entitlement manager waits for these while it holds its lock, so none may wait for ever. */
+        const val ANSWER_TIMEOUT_MS = 15_000L
     }
 }

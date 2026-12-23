@@ -30,11 +30,11 @@ class UsageCountsService(
 ) {
     private val gate = Mutex()
 
-    suspend fun setOptIn(enabled: Boolean) {
+    suspend fun setOptIn(enabled: Boolean, duringOnboarding: Boolean = false) {
         val followUp = gate.withLock {
             if (enabled) {
                 retryPendingLocked()
-                val next = UsageLedgerLogic.optIn(load(), now(), newInstallId())
+                val next = UsageLedgerLogic.optIn(load(), now(), newInstallId(), duringOnboarding)
                 save(next)
                 upload(next)
                 null
@@ -96,7 +96,9 @@ class UsageCountsService(
         save(UsageLedgerLogic.noteWelcome(load(), now()))
     }
 
-    suspend fun stepViewed(step: Int) = gate.withLock {
+    suspend fun stepViewed(step: Int) = stepViewed(step.toString())
+
+    suspend fun stepViewed(step: String) = gate.withLock {
         val next = UsageLedgerLogic.stepViewed(load(), step, now())
         save(next)
         upload(next)

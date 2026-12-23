@@ -493,6 +493,8 @@ class UserPreferencesRepository internal constructor(
         themeMode: ThemeMode,
         features: Set<Feature>,
         spendTypes: Set<com.lucento.app.domain.SpendType> = emptySet(),
+        /** False after the quick start, which already has an account: Home's Getting started card carries the rest. */
+        guided: Boolean = true,
     ) {
         untrackedEdit {
             it[Keys.spendTypes] = spendTypes.map { type -> type.name }.toSet()
@@ -503,7 +505,7 @@ class UserPreferencesRepository internal constructor(
             it[Keys.onboardingComplete] = true
             it[Keys.localDataNoticeSeen] = true
             // A new user continues into the guided setup (wallets, budget, goal, first transactions).
-            it[Keys.guideStep] = com.lucento.app.domain.GuideStep.WALLETS.key
+            if (guided) it[Keys.guideStep] = com.lucento.app.domain.GuideStep.WALLETS.key else it.remove(Keys.guideStep)
             ownedHere(it, AccountSetting.THEME_MODE, AccountSetting.FEATURES)
         }
     }

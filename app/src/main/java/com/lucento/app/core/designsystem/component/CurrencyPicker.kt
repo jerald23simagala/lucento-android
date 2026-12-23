@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import com.lucento.app.core.designsystem.theme.Spacing
 import java.util.Currency
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 data class CurrencyOption(val code: String, val name: String, val symbol: String)
 
@@ -76,6 +81,9 @@ object CurrencyCatalog {
         return top + rest
     }
 }
+
+/** How long the list keeps its height before a search scrolls it: longer than a frame of the keyboard sliding up. */
+private const val SETTLE_MS = 100L
 
 /**
  * Every currency, searchable: the popular ones first, then the rest A–Z, each under a small heading. A row shows the
@@ -107,10 +115,23 @@ fun CurrencyList(
         onSelect(code)
     }
 
+    // Matches come in below the search, which under a tall header is where the keyboard is: the search moves to the top
+    // (or as far as the list goes), so what was found shows above the keyboard and any button under the list.
+    val listState = rememberLazyListState()
+    LaunchedEffect(query) {
+        if (!searching) return@LaunchedEffect
+        // The keyboard can still be sliding up after the first letters: once the list's height has settled, not before.
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.collectLatest {
+            delay(SETTLE_MS)
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "search" }?.let { listState.animateScrollToItem(it.index) }
+        }
+    }
+
     // One scrolling list, so a short screen or large text never leaves the currencies without room: anything above
     // the search scrolls away, and the search stays pinned at the top once reached.
     LazyColumn(
         modifier.fillMaxWidth().then(if (header == null) Modifier.selectableGroup() else Modifier),
+        state = listState,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         header?.invoke(this)

@@ -1,11 +1,12 @@
 package com.lucento.app.feature.pro
 
 import com.lucento.app.core.designsystem.component.MascotMood
-import com.lucento.app.core.designsystem.component.MascotPose
+import com.lucento.app.core.designsystem.component.lumi
 import com.lucento.app.domain.entitlement.ProTourStop
 import com.lucento.app.feature.pro.welcome.art
 import com.lucento.app.feature.pro.welcome.doodleSpots
 import com.lucento.app.feature.pro.welcome.leftEdge
+import com.lucento.app.feature.pro.welcome.rightEdge
 import com.lucento.app.feature.pro.welcome.propObjectRight
 import com.lucento.app.feature.pro.welcome.mascot
 import com.lucento.app.feature.pro.welcome.pairLayout
@@ -30,14 +31,14 @@ class PerkArtTest {
         val stops = ProTourStop.entries
         assertEquals(MascotMood.Greeting, stops.first().mascot)
         // The cheering picture comes with the award after the cards, so no card shows it.
-        assertTrue(stops.none { it.mascot.pose == MascotPose.Success })
+        assertTrue(stops.none { it.mascot == MascotMood.Success || it.mascot == MascotMood.Celebrate })
         // Supportive concern belongs to budgets, never to a reward.
         assertTrue(stops.none { it.mascot == MascotMood.Concerned })
     }
 
     @Test
-    fun no_two_neighbouring_cards_show_the_same_mascot_picture() {
-        val poses = ProTourStop.entries.map { it.mascot.pose }
+    fun no_two_neighbouring_cards_show_the_same_expression() {
+        val poses = ProTourStop.entries.map { it.mascot.lumi }
         poses.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("cards ${i + 1} and ${i + 2} both show $a", a != b) }
     }
 
@@ -46,41 +47,36 @@ class PerkArtTest {
     private val widths = listOf(300f, 328f, 346f, 379f)
     private val heights = listOf(84f, 106f, 150f, 200f, 264f, 341f, 380f)
     private val aspects = listOf(0.64f, 0.97f, 1.4f, 1.79f)
+    private val moods = ProTourStop.entries.map { it.mascot }.distinct()
 
     @Test
     fun the_pair_is_centred_and_stays_inside_every_band() {
-        for (w in widths) for (h in heights) for (a in aspects) for (touches in listOf(true, false)) {
-            val p = pairLayout(w, h, a, touches)
-            val where = "band ${w}x$h, prop $a, touches $touches"
+        for (w in widths) for (h in heights) for (a in aspects) for (mood in moods) {
+            val p = pairLayout(w, h, a, left = mood.leftEdge, right = mood.rightEdge)
+            val where = "band ${w}x$h, prop $a, $mood"
             assertTrue("prop starts left of the band: $where", p.propX >= 0f)
             assertTrue("prop runs past the band: $where", p.propX + p.propWidth <= w + 0.01f)
             // Centred on what shows, from the prop's left edge to the character's right (owner, OT-48 call 2 B).
-            val characterRight = p.mascotX + p.mascot * 0.965f
-            assertTrue("character runs past the band: $where", characterRight <= w + 0.01f)
-            assertEquals("pair off centre: $where", w / 2f, (p.propX + characterRight) / 2f, 0.01f)
-            // The glow's faint outer edge may be cut at the band's edge, but never more than half of its reach.
-            val glowReach = p.mascot * 0.163f
-            assertTrue("more than half the glow cut: $where", characterRight + glowReach - w <= glowReach / 2f + 0.01f)
-            assertTrue("head above the band: $where", p.mascotY + p.mascot * 0.03f >= -0.01f)
+            val lumiRight = p.mascotX + p.mascot * mood.rightEdge
+            assertTrue("Lumi runs past the band: $where", lumiRight <= w + 0.01f)
+            assertEquals("pair off centre: $where", w / 2f, (p.propX + lumiRight) / 2f, 0.01f)
+            assertTrue("tip above the band: $where", p.mascotY + p.mascot * 0.075f >= -0.01f)
             assertTrue("prop above the band: $where", p.propY >= -0.01f)
-            assertTrue("shadow below the band: $where", p.mascotY + p.mascot * 0.97f <= h + 0.01f)
-            assertEquals("prop not standing on the feet line: $where", p.mascotY + p.mascot * 0.93f, p.propY + p.propHeight, 0.01f)
+            assertTrue("shadow below the band: $where", p.mascotY + p.mascot * 0.945f <= h + 0.01f)
+            assertEquals("prop not standing level with Lumi: $where", p.mascotY + p.mascot * 0.905f, p.propY + p.propHeight, 0.01f)
         }
     }
 
     @Test
-    fun a_pointing_hand_reaches_over_the_prop_and_other_poses_stand_beside_it() {
-        for (w in widths) for (h in heights) for (a in aspects) {
-            val where = "band ${w}x$h, prop $a"
-            val pointing = pairLayout(w, h, a, touches = true)
-            assertEquals("hand over the prop: $where", pointing.propX + pointing.propWidth - 8f, pointing.mascotX + pointing.mascot * 0.06f, 0.01f)
-            // Measured from what shows: where the prop itself ends to where the pose's character starts.
-            for (objectRight in listOf(0.88f, 0.93f, 1f)) for (poseLeft in listOf(0.068f, 0.084f)) {
-                val beside = pairLayout(w, h, a, touches = false, objectRight = objectRight, poseLeft = poseLeft)
+    fun lumi_stands_just_beside_the_prop() {
+        for (w in widths) for (h in heights) for (a in aspects) for (mood in moods) {
+            // Measured from what shows: where the prop itself ends to where the expression's shell starts.
+            for (objectRight in listOf(0.88f, 0.93f, 1f)) {
+                val p = pairLayout(w, h, a, objectRight, mood.leftEdge, mood.rightEdge)
                 assertEquals(
-                    "10 dp beside the prop ($objectRight, $poseLeft): $where",
-                    beside.propX + beside.propWidth * objectRight + 10f,
-                    beside.mascotX + beside.mascot * poseLeft,
+                    "10 dp beside the prop ($objectRight, $mood): band ${w}x$h, prop $a",
+                    p.propX + p.propWidth * objectRight + 10f,
+                    p.mascotX + p.mascot * mood.leftEdge,
                     0.01f,
                 )
             }
@@ -88,27 +84,25 @@ class PerkArtTest {
     }
 
     @Test
-    fun the_pair_sits_a_little_below_the_middle_with_room_for_the_hop() {
+    fun the_pair_sits_a_little_below_the_middle_with_room_for_the_float() {
         for (w in widths) for (h in heights) for (a in aspects) {
             val p = pairLayout(w, h, a)
             val where = "band ${w}x$h, prop $a"
-            val top = minOf(p.mascotY + p.mascot * 0.03f, p.propY)
-            val bottom = p.mascotY + p.mascot * 0.97f
-            val above = top
-            val below = h - bottom
+            val above = minOf(p.mascotY + p.mascot * 0.075f, p.propY)
+            val below = h - (p.mascotY + p.mascot * 0.945f)
             assertTrue("gap above ($above) more than 1.3 times the gap below ($below): $where", above <= 1.3f * below + 0.5f)
-            // The arrival hop lifts the hair about 9 % of the mascot's size: it must stay inside the band.
-            assertTrue("no room for the hop: $where", p.mascotY + p.mascot * 0.03f >= 0.09f * p.mascot - 0.01f)
+            // Lumi floats about 2 % of its size: the tip must stay inside the band.
+            assertTrue("no room for the float: $where", p.mascotY + p.mascot * 0.075f >= 0.02f * p.mascot)
         }
     }
 
     @Test
     fun doodles_are_whole_and_never_over_or_between_the_pair() {
-        for (w in widths) for (h in heights) for (a in aspects) for (touches in listOf(true, false)) {
-            val pair = pairLayout(w, h, a, touches)
+        for (w in widths) for (h in heights) for (a in aspects) for (mood in moods) {
+            val pair = pairLayout(w, h, a, left = mood.leftEdge, right = mood.rightEdge)
             val clear = pair.keepClear()
             val spots = doodleSpots(w, h, clear)
-            val where = "band ${w}x$h, prop $a, touches $touches"
+            val where = "band ${w}x$h, prop $a, $mood"
             spots.forEach { spot ->
                 val b = spot.box
                 assertTrue("a doodle cut by the band's edge: $where", b.left >= 0f && b.top >= 0f && b.right <= w && b.bottom <= h)
@@ -118,11 +112,11 @@ class PerkArtTest {
                 if (b.right > w - 22f && b.top < 22f) assertTrue("a doodle in a corner: $where", kotlin.math.hypot(b.right - (w - 22f), 22f - b.top) <= 16.01f)
                 assertTrue("a doodle on the seam: $where", b.bottom <= h - 6f)
             }
-            // The gap between a standing character and its prop (10 dp wide, as tall as the prop) is inside the clear
-            // areas (6 dp around each), so no doodle sits between them.
-            if (!touches) {
+            // The gap beside the prop (10 dp wide, as tall as the prop) is inside the clear areas (6 dp around each), so no
+            // doodle sits between them.
+            run {
                 val gapLeft = pair.propX + pair.propWidth
-                val gapRight = pair.mascotX + pair.mascot * 0.06f
+                val gapRight = pair.mascotX + pair.mascot * mood.leftEdge
                 val gapTop = pair.propY
                 val gapBottom = pair.propY + pair.propHeight
                 assertTrue(
@@ -157,8 +151,7 @@ class PerkArtTest {
         // is 4; across the deck at 411 dp the bands average at least 8.
         for ((w, h) in listOf(378f to 208f, 327f to 179f, 378f to 119f)) {
             val counts = propAspects.map { (stop, aspect) ->
-                val touches = stop.mascot == MascotMood.Pointing
-                val pair = pairLayout(w, h, aspect, touches, stop.propObjectRight, stop.mascot.leftEdge)
+                val pair = pairLayout(w, h, aspect, stop.propObjectRight, stop.mascot.leftEdge, stop.mascot.rightEdge)
                 val n = doodleSpots(w, h, pair.keepClear()).size
                 assertTrue("$stop in a ${w}x$h band has only $n doodles", n >= 4)
                 n

@@ -452,6 +452,12 @@ data class HomeUiState(
             com.lucento.app.domain.Achievement.BUDGET_BUILDER,
             com.lucento.app.domain.Achievement.FIRST_STEP,
         ).filter { it !in earned && (it != com.lucento.app.domain.Achievement.BUDGET_BUILDER || features.isEnabled(Feature.BUDGETS)) }
+    /**
+     * Someone's only account, opened without a balance and already spent from: every total reads below zero, which looks
+     * like a verdict when it is only a balance Lucento was never told. Home then offers to add it.
+     */
+    val balanceNeverGiven: Wallet?
+        get() = wallets.singleOrNull()?.takeIf { !it.type.isLiability && it.openingBalance.isZero && it.balance.isNegative }
     val walletsById: Map<Long, Wallet> = wallets.associateBy { it.id }
     val hasWallets: Boolean get() = wallets.isNotEmpty()
     val isCurrentMonth: Boolean get() = month == YearMonth.from(today)

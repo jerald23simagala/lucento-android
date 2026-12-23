@@ -179,8 +179,10 @@ fun TransactionComposerScreen(
     // ---------------------------------------------------------------- speech (VoiceInput, shared with Ask Lucento)
     // Spoken messages are sent as soon as listening ends; "Edit message" fixes the wording. Words heard when the person
     // leaves mid-sentence go back into the field, unsent.
+    // Amounts sized for the main currency, in every example on this screen.
+    val examples = com.lucento.app.domain.capture.EntryExamples.forCurrency(state.mainCurrency.orEmpty())
     val voice = rememberVoiceInput(
-        example = "Dinner 450, parking 90",
+        example = "Dinner ${examples.dinner}, groceries ${examples.groceries}",
         onlineAllowed = viewModel::onlineVoiceAllowed,
         onAllowOnline = viewModel::allowOnlineVoice,
         onNotice = { notice = it },
@@ -276,17 +278,14 @@ fun TransactionComposerScreen(
             }
             item(key = "greeting") {
                 ComposerBanner(
-                    mood = when {
-                        state.summary.total > 0 && state.summary.canSave -> MascotMood.Happy
-                        state.messages.isEmpty() -> MascotMood.Greeting
-                        else -> MascotMood.Curious
-                    },
+                    mood = if (state.messages.isEmpty()) MascotMood.Greeting else null,
                     transfersAllowed = state.transfersAllowed,
+                    examples = examples,
                 )
             }
             if (state.messages.isEmpty()) {
                 item(key = "intro") {
-                    ComposerIntro(transfersAllowed = state.transfersAllowed, onExample = { input = it })
+                    ComposerIntro(transfersAllowed = state.transfersAllowed, examples = examples, onExample = { input = it })
                 }
             }
             if (state.messages.isNotEmpty()) {
@@ -305,7 +304,7 @@ fun TransactionComposerScreen(
                 item(key = "r${message.id}") {
                     // Lucento's reply card holds its one-line answer and every row it found, each a tinted panel.
                     val rows = state.rows.filter { it.messageId == message.id }
-                    Response(message, rows, state.statuses.filterKeys { k -> rows.any { it.key == k } }.count { !it.value.ready }, state.geminiReads) {
+                    Response(message, rows, state.statuses.filterKeys { k -> rows.any { it.key == k } }.count { !it.value.ready }, state.geminiReads, latest = message.id == state.messages.last().id) {
                         rows.forEach { row ->
                             ReviewRowItem(
                                 row = row,
@@ -709,10 +708,10 @@ private fun WalletPickerSheet(wallets: List<Wallet>, onChoose: (Long, Boolean) -
 
 /** Lucento's greeting, the conversation's first message: what to do, in its speech bubble. */
 @Composable
-private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean) {
+private fun ComposerBanner(mood: MascotMood?, transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples) {
     MascotSpeech(
         title = "Tell me about your transaction",
-        body = "You can write naturally, like “Lunch 250 and groceries 800”" + if (transfersAllowed) " or “Transfer 5,000 to savings.”" else ".",
+        body = "You can write naturally, like “Lunch ${examples.lunch} and groceries ${examples.groceries}”" + if (transfersAllowed) " or “Transfer ${examples.transfer} to savings.”" else ".",
         mood = mood,
         mascotSize = 60.dp,
     )
@@ -723,16 +722,16 @@ private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean) {
  * when someone has turned it on in Settings, each reply says who read it and how many AI questions are left.
  */
 @Composable
-private fun ComposerIntro(transfersAllowed: Boolean, onExample: (String) -> Unit) {
+private fun ComposerIntro(transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples, onExample: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text("TRY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(Spacing.xs))
-        val examples = buildList {
-            add("Lunch 250, groceries 800, salary 35000")
-            add("Yesterday coffee 180 and dinner 650")
-            if (transfersAllowed) add("Transfer 5000 from bank to savings")
+        val messages = buildList {
+            add("Lunch ${examples.lunch}, groceries ${examples.groceries}, salary ${examples.salary}")
+            add("Yesterday coffee ${examples.coffee} and dinner ${examples.dinner}")
+            if (transfersAllowed) add("Transfer ${examples.transfer} from bank to savings")
         }
-        examples.forEach { example ->
+        messages.forEach { example ->
             LucentoTextButton(text = "“$example”", onClick = { onExample(example) })
         }
     }
@@ -802,16 +801,18 @@ private fun Response(
     rows: List<ReviewRow>,
     needsAttention: Int,
     geminiReads: Boolean,
+    latest: Boolean,
     rowsContent: @Composable () -> Unit,
 ) {
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     val reading = message.state is MessageState.Reading
     LucentoReply(
         mood = when {
-            reading -> MascotMood.Curious
+            reading -> MascotMood.Thinking
             rows.isNotEmpty() && needsAttention == 0 -> MascotMood.Happy
             else -> MascotMood.Curious
         },
+        latest = latest,
         footer = if (reading) null else ({ ChatTimestamp(timeOf(message.sentAtEpochMillis)) }),
     ) {
         when (val s = message.state) {

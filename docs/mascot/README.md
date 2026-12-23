@@ -1,3 +1,6 @@
+> **December 2026:** the app draws **Lumi** (`lumi/`), released in 0.5.25. Everything else in this folder is the
+> earlier golden character, kept as source files.
+
 # Lucento Mascot Studio (`docs/mascot`)
 Self-contained production workspace for Lucento's mascot: a golden-orange celestial orb with tousled hair, cream scarf, satchel and crystal torch, based on the **user-created concept sheet**. **No asset is approved yet** — approval needs human art-direction sign-off.
 

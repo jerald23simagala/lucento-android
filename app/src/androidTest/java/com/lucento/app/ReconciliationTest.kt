@@ -80,6 +80,9 @@ class ReconciliationTest {
     fun monthSpendingIsOneFigureAcrossHomeTransactionsAndBudget() {
         // Onboarding, as the screenshot tour walks it, keeping everything on this phone.
         click("Get started")
+        // The quick start comes first; these walks use the step-by-step setup behind it.
+        waitForText("Set up step by step")
+        click("Set up step by step")
         // "Keep your money safe" comes first (owner, 2026-11-06).
         click("Keep it on this phone only")
         click("Continue")

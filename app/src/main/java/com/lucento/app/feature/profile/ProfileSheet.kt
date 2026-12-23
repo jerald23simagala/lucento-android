@@ -425,7 +425,7 @@ private fun PhotoAvatar(name: String?, photo: ProfilePhotoState) {
 
 /** The line under the profile name: the signed-in account, or the local-only promise when there is none (QA R6-08). */
 internal fun profileAccountLine(signedInEmail: String?): String = when {
-    signedInEmail == null -> "No account needed · data stays on this phone unless you turn sync on"
+    signedInEmail == null -> "No account needed · records are kept on this phone"
     signedInEmail.isBlank() -> "Signed in · cloud sync account"
     else -> "Signed in as $signedInEmail"
 }

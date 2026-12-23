@@ -2,6 +2,7 @@ package com.lucento.app
 
 import android.graphics.Bitmap
 import android.view.KeyEvent
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -251,6 +252,10 @@ class ScreenshotTourTest {
         waitForText("Get started")
         shot("01-onboarding-welcome")
         click("Get started")
+        // The quick start comes first; these walks use the step-by-step setup behind it.
+        waitForText("Set up step by step")
+        shot("01-quick-start")
+        click("Set up step by step")
         // "Keep your money safe" comes right after Get started (owner, 2026-11-06). The tour stays offline: no account
         // is connected, everything stays on this phone. (Without sync in the build, this phone is the only choice.)
         waitForText("Keep it on this phone only")
@@ -272,15 +277,17 @@ class ScreenshotTourTest {
         demoCurrency?.let { code ->
             compose.onAllNodes(hasSetTextAction())[0].performTextInput(code)
             waitForText("$code ·")
-            // The result row can arrive while the list is still settling, and a tap then doesn't select it: tap until the
-            // main-currency card says so (it happened on an API 35 emulator, 2026-11-13).
+            // It must be in view above the keyboard, not under Continue, which would keep the other currency for good.
+            compose.waitUntil(5_000) { runCatching { compose.onAllNodesWithText("$code ·", substring = true).onFirst().assertIsDisplayed() }.isSuccess }
+            // The result row can arrive while the list is still settling, and a tap then doesn't select it: tap until
+            // the row is selected (it happened on an API 35 emulator, 2026-11-13).
             var chosen = false
             repeat(5) {
                 if (chosen) return@repeat
                 compose.onAllNodesWithText("$code ·", substring = true).onFirst().performClick()
                 compose.waitForIdle()
                 chosen = runCatching {
-                    compose.waitUntil(2_000) { compose.onAllNodesWithText("$code · your main currency", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(2_000) { compose.onAllNodes(hasText("$code ·", substring = true) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
                 }.isSuccess
             }
             check(chosen) { "Onboarding didn't take $code as the main currency" }
