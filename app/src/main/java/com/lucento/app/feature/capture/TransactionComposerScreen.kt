@@ -260,6 +260,7 @@ fun TransactionComposerScreen(
         }
         Hairline()
 
+        val examples = com.lucento.app.domain.capture.EntryExamples.forCurrency(state.mainCurrency.orEmpty())
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -282,11 +283,12 @@ fun TransactionComposerScreen(
                         else -> MascotMood.Curious
                     },
                     transfersAllowed = state.transfersAllowed,
+                    examples = examples,
                 )
             }
             if (state.messages.isEmpty()) {
                 item(key = "intro") {
-                    ComposerIntro(transfersAllowed = state.transfersAllowed, onExample = { input = it })
+                    ComposerIntro(transfersAllowed = state.transfersAllowed, examples = examples, onExample = { input = it })
                 }
             }
             if (state.messages.isNotEmpty()) {
@@ -709,10 +711,10 @@ private fun WalletPickerSheet(wallets: List<Wallet>, onChoose: (Long, Boolean) -
 
 /** Lucento's greeting, the conversation's first message: what to do, in its speech bubble. */
 @Composable
-private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean) {
+private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples) {
     MascotSpeech(
         title = "Tell me about your transaction",
-        body = "You can write naturally, like “Lunch 250 and groceries 800”" + if (transfersAllowed) " or “Transfer 5,000 to savings.”" else ".",
+        body = "You can write naturally, like “Lunch ${examples.lunch} and groceries ${examples.groceries}”" + if (transfersAllowed) " or “Transfer ${examples.transfer} to savings.”" else ".",
         mood = mood,
         mascotSize = 60.dp,
     )
@@ -723,16 +725,16 @@ private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean) {
  * when someone has turned it on in Settings, each reply says who read it and how many AI questions are left.
  */
 @Composable
-private fun ComposerIntro(transfersAllowed: Boolean, onExample: (String) -> Unit) {
+private fun ComposerIntro(transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples, onExample: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text("TRY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(Spacing.xs))
-        val examples = buildList {
-            add("Lunch 250, groceries 800, salary 35000")
-            add("Yesterday coffee 180 and dinner 650")
-            if (transfersAllowed) add("Transfer 5000 from bank to savings")
+        val messages = buildList {
+            add("Lunch ${examples.lunch}, groceries ${examples.groceries}, salary ${examples.salary}")
+            add("Yesterday coffee ${examples.coffee} and dinner ${examples.dinner}")
+            if (transfersAllowed) add("Transfer ${examples.transfer} from bank to savings")
         }
-        examples.forEach { example ->
+        messages.forEach { example ->
             LucentoTextButton(text = "“$example”", onClick = { onExample(example) })
         }
     }

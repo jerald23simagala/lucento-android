@@ -186,7 +186,13 @@ fun GuideScreen(
                         currency = state.currency,
                         suggested = state.spendTypes.map { it.walletType }.toSet(),
                         canAddMore = canAddAnother(listOf(WalletType.CASH, WalletType.BANK, WalletType.E_WALLET, WalletType.SAVINGS)),
-                        onAdd = { type -> editingWallet = WalletDraft(type = type, currencyCode = state.currency, isDefault = state.assets.isEmpty()) },
+                        onAdd = { type -> editingWallet = WalletDraft(
+                            // Cash needs no naming; it used to stop at "Give this wallet a name".
+                            name = if (type == WalletType.CASH && state.assets.none { it.type == WalletType.CASH }) "Cash" else "",
+                            type = type,
+                            currencyCode = state.currency,
+                            isDefault = state.assets.isEmpty(),
+                        ) },
                     )
                     GuideStep.DEBTS -> AccountsStep(
                         debts = true,
@@ -748,7 +754,9 @@ private fun TransactionsStep(state: GuideUiState, onRecord: () -> Unit) {
     Spacer(Modifier.height(Spacing.lg))
     GroupLabel("Try typing")
     Text(
-        "“yesterday dinner 650”\n“salary 35000”\n“taxi 180 from my e-wallet”",
+        com.lucento.app.domain.capture.EntryExamples.forCurrency(state.currency).let {
+            "“yesterday dinner ${it.dinner}”\n“salary ${it.salary}”\n“taxi ${it.taxi} from my e-wallet”"
+        },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(horizontal = Spacing.xs),
@@ -768,10 +776,11 @@ private fun TransactionsStep(state: GuideUiState, onRecord: () -> Unit) {
 @Composable
 private fun ExampleConversation(currency: String) {
     val scheme = MaterialTheme.colorScheme
+    val sized = com.lucento.app.domain.capture.EntryExamples.forCurrency(currency)
     val examples = listOf(
-        Triple("Coffee", "120", Icons.Outlined.LocalCafe),
-        Triple("Lunch", "250", Icons.Outlined.Restaurant),
-        Triple("Bus", "13", Icons.Outlined.DirectionsBus),
+        Triple("Coffee", sized.coffee, Icons.Outlined.LocalCafe),
+        Triple("Lunch", sized.lunch, Icons.Outlined.Restaurant),
+        Triple("Bus", sized.bus, Icons.Outlined.DirectionsBus),
     )
     Column(
         Modifier
@@ -782,7 +791,7 @@ private fun ExampleConversation(currency: String) {
             .padding(Spacing.lg),
     ) {
         Text(
-            "coffee 120, lunch 250 and a bus 13",
+            "coffee ${sized.coffee}, lunch ${sized.lunch} and a bus ${sized.bus}",
             style = MaterialTheme.typography.bodyLarge,
             color = scheme.onPrimary,
             modifier = Modifier
