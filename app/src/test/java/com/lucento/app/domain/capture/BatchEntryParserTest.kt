@@ -259,6 +259,13 @@ class BatchEntryParserTest {
         assertNull(read.note)
     }
 
+    @Test fun theExampleForAnEmptyReadingFitsTheAccountsCurrency() = runBlocking {
+        fun ctx(currency: String) = context.copy(wallets = wallets.map { it.copy(balance = Money(0, currency)) })
+        suspend fun reply(currency: String) = (LocalTransactionInterpreter().interpretText("hello", ctx(currency)) as Interpretation.NothingFound).message
+        assertEquals("Nothing to record was found. Include an amount, like “coffee 120”.", reply("PHP"))
+        assertEquals("Nothing to record was found. Include an amount, like “coffee 5”.", reply("USD"))
+    }
+
     @Test fun theInterpreterPutsTheLimitNoteInTheReply() = runBlocking {
         val read = LocalTransactionInterpreter().interpretText((1..31).joinToString(", ") { "lunch ${200 + it}" }, context)
             as Interpretation.Candidates

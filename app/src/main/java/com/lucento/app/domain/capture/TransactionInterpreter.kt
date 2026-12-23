@@ -181,7 +181,9 @@ class LocalTransactionInterpreter : TransactionInterpreter {
     override suspend fun interpretText(text: String, context: InterpretationContext): Interpretation {
         val message = BatchEntryParser.parseMessage(text, context)
         return if (message.items.isEmpty()) {
-            Interpretation.NothingFound("Nothing to record was found. Include an amount, like “coffee 180”.")
+            // The example's size follows the account the entry would go to.
+            val currency = (context.wallets.firstOrNull { it.id == context.defaultWalletId } ?: context.wallets.firstOrNull())?.currencyCode.orEmpty()
+            Interpretation.NothingFound("Nothing to record was found. Include an amount, like “coffee ${EntryExamples.forCurrency(currency).coffee}”.")
         } else {
             Interpretation.Candidates(message.items, engine, CaptureLimits.note(message.leftOut, message.inputCut))
         }
