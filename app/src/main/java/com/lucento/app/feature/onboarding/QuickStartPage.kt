@@ -75,6 +75,8 @@ import com.lucento.app.core.designsystem.theme.LucentoTheme
 import com.lucento.app.core.designsystem.theme.Spacing
 import com.lucento.app.core.money.MoneyFormatter
 import com.lucento.app.domain.QuickStart
+import com.lucento.app.feature.legal.LegalDoc
+import com.lucento.app.feature.legal.LegalSheet
 import com.lucento.app.feature.plan.MoneyField
 
 /**
@@ -101,6 +103,7 @@ internal fun QuickStartPage(
     onBack: () -> Unit,
 ) {
     var choosingCurrency by rememberSaveable { mutableStateOf(false) }
+    var readingPolicy by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     var viewport by remember { mutableIntStateOf(0) }
     var currencyEnd by remember { mutableIntStateOf(0) }
@@ -147,13 +150,14 @@ internal fun QuickStartPage(
                 Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(Spacing.md))
                 Text(
-                    "Your records stay on this phone unless you turn on sync. If you lose the phone before backing up, they’re gone. " +
-                        "Backup is in Settings.",
+                    "Your records are kept on this phone. They leave it only for features you choose, such as sync or AI answers. " +
+                        "If you lose the phone before backing up, they’re gone. Backup is in Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(Spacing.md))
+            LucentoTextButton(text = "Read the Privacy Policy", onClick = { readingPolicy = true })
+            Spacer(Modifier.height(Spacing.xs))
             SwitchRow(
                 title = "Share anonymous usage counts",
                 checked = usageCounts,
@@ -201,6 +205,7 @@ internal fun QuickStartPage(
             }
         }
     }
+    if (readingPolicy) LegalSheet(LegalDoc.PRIVACY, onDismiss = { readingPolicy = false })
     if (choosingCurrency) {
         LucentoBottomSheet(onDismissRequest = { choosingCurrency = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter)) {

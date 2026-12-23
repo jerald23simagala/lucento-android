@@ -1086,8 +1086,8 @@ private fun Overview(
         }
         if (state.showLocalDataNotice) {
             InfoNote(
-                "Your wallets, transactions, budgets and goals stay only on this phone unless cloud sync is on or you export a backup. " +
-                    "Uninstalling Lucento or clearing its storage erases anything that isn’t saved that way.",
+                "Your wallets, transactions, budgets and goals are kept on this phone. " +
+                    "Uninstalling Lucento or clearing its storage erases anything that isn’t synced or in a backup file.",
                 actionLabel = "Dismiss",
                 onAction = onDismissLocalDataNotice,
             )
