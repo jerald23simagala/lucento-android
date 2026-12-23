@@ -174,7 +174,7 @@ fun HeroHorizon(modifier: Modifier = Modifier, height: Dp = 36.dp) {
 }
 
 /**
- * Lucento standing in the chosen theme's landscape — the empty-state and welcome vignette. The mascot keeps its own
+ * Lumi standing in the chosen theme's landscape — the empty-state and welcome vignette. The mascot keeps its own
  * label; the landscape is silent.
  */
 @Composable
@@ -195,7 +195,7 @@ fun MascotScene(
         contentPadding = PaddingValues(top = Spacing.lg, bottom = Spacing.sm),
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LucentoMascot(size = mascotSize, mood = mood, contentDescription = contentDescription)
+            LucentoMascot(size = mascotSize, mood = mood, contentDescription = contentDescription, shadow = true)
         }
     }
 }

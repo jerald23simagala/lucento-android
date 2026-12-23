@@ -822,7 +822,7 @@ private fun ExampleConversation(currency: String) {
 }
 
 /**
- * The finish line: back at sunrise (the theme's panorama), Lucento celebrating — shown after the writes it describes —
+ * The finish line: back at sunrise (the theme's panorama), Lumi celebrating — shown after the writes it describes —
  * what's in place written out in words, and the awards earned along the way.
  */
 @Composable
@@ -841,7 +841,9 @@ private fun WelcomeStep(state: GuideUiState) {
             LucentoMascot(
                 size = 150.dp,
                 mood = MascotMood.Celebrate,
-                contentDescription = "Lucento, celebrating",
+                contentDescription = "Lumi, celebrating",
+                shadow = true,
+                appear = true,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

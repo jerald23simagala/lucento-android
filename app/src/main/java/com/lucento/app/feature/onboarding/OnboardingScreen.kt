@@ -621,7 +621,9 @@ private fun WelcomeStep(
                 LucentoMascot(
                     size = if (compact) 104.dp else minOf(176.dp, maxHeight * 0.55f),
                     mood = MascotMood.Greeting,
-                    contentDescription = "Lucento, waving hello with a bright torch",
+                    contentDescription = "Lumi, a small light, greeting you",
+                    shadow = true,
+                    appear = true,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.xs),
                 )
             }
@@ -748,7 +750,7 @@ internal fun RestoreFlow(
             Spacer(Modifier.height(Spacing.lg))
             when (stage) {
                 RestoreStage.WARN -> {
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento, ready to help you move")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lumi, ready to help you move")
                     Spacer(Modifier.height(Spacing.md))
                     StepTitle(
                         "Moving to a new phone?",
@@ -825,7 +827,7 @@ internal fun RestoreFlow(
                     LucentoWorkingIndicator(label = "Restoring your account")
                 }
                 RestoreStage.EMPTY -> {
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious)
                     Spacer(Modifier.height(Spacing.md))
                     if (invited) StepTitle(
                         "Set up your own for now",
@@ -848,7 +850,7 @@ internal fun RestoreFlow(
                 }
                 RestoreStage.PLAN_NEEDED -> {
                     // Signed in, the plan doesn't include restoring: say so plainly, not with the sign-in form again.
-                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious, contentDescription = "Lucento")
+                    LucentoMascot(size = 88.dp, mood = MascotMood.Curious)
                     Spacer(Modifier.height(Spacing.md))
                     StepTitle(
                         "You’re signed in",
