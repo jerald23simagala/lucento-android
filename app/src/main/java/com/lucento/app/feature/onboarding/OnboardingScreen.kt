@@ -227,7 +227,7 @@ fun OnboardingScreen(
         )
     }
 
-    // Anonymous usage counts (opt-in in Settings): one onboarding_step_viewed per screen. Draws nothing.
+    // Anonymous usage counts (opt-in, on the quick start or in Settings): one onboarding_step_viewed per screen. Draws nothing.
     LaunchedEffect(step) { viewModel.onStepShown(step) }
 
     if (switchPrompt) {
@@ -434,14 +434,14 @@ fun OnboardingScreen(
             balance = quickBalance,
             onBalance = viewModel::setQuickBalance,
             balanceError = quickBalanceError,
-            categoryCount = picks.count,
+            categoryCount = viewModel.quickPicks(picks).count,
             usageCounts = usageCounts,
             onUsageCounts = viewModel::setUsageCounts,
             busy = quickBusy,
             error = error,
             onStart = viewModel::finishQuickStart,
             onStepByStep = viewModel::next,
-            onBack = viewModel::leaveQuickStart,
+            onBack = { if (!quickBusy) viewModel.leaveQuickStart() },
         )
         return@AmountsShown
     }

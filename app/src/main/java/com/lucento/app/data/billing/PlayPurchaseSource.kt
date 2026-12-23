@@ -108,9 +108,12 @@ class PlayPurchaseSource(
         return PurchaseQuery.Success(ours.mapNotNull(::record))
     }
 
-    private suspend fun owned(type: String): List<Purchase>? = awaitOnce { answer ->
-        client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { result, list ->
-            answer(if (result.responseCode == BillingResponseCode.OK) list else null)
+    /** Null when Play can't say, or doesn't answer in time: never an empty list, which would read as "owns nothing". */
+    private suspend fun owned(type: String): List<Purchase>? = withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+        awaitOnce { answer ->
+            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { result, list ->
+                answer(if (result.responseCode == BillingResponseCode.OK) list else null)
+            }
         }
     }
 
@@ -146,11 +149,13 @@ class PlayPurchaseSource(
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(ids.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(type).build() })
             .build()
-        return awaitOnce { answer ->
-            client.queryProductDetailsAsync(params) { result, found ->
-                answer(if (result.responseCode == BillingResponseCode.OK) found.productDetailsList else emptyList())
+        return withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+            awaitOnce { answer ->
+                client.queryProductDetailsAsync(params) { result, found ->
+                    answer(if (result.responseCode == BillingResponseCode.OK) found.productDetailsList else emptyList())
+                }
             }
-        }
+        }.orEmpty()
     }
 
     private fun offers(d: ProductDetails): List<PlayOffer> {
@@ -189,9 +194,12 @@ class PlayPurchaseSource(
     override suspend fun acknowledge(purchaseToken: String): Boolean {
         if (!connected()) return false
         val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchaseToken).build()
-        return awaitOnce { answer ->
-            client.acknowledgePurchase(params) { result -> answer(result.responseCode == BillingResponseCode.OK) }
-        }
+        // Unanswered counts as not acknowledged: the next reading tries again.
+        return withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
+            awaitOnce { answer ->
+                client.acknowledgePurchase(params) { result -> answer(result.responseCode == BillingResponseCode.OK) }
+            }
+        } == true
     }
 
     override suspend fun consume(purchaseToken: String): Boolean {
@@ -257,5 +265,7 @@ class PlayPurchaseSource(
         const val TAG = "LucentoBilling"
         const val CONNECT_TIMEOUT_MS = 10_000L
         const val CONSUME_TIMEOUT_MS = 15_000L
+        /** The entitlement manager waits for these while it holds its lock, so none may wait for ever. */
+        const val ANSWER_TIMEOUT_MS = 15_000L
     }
 }

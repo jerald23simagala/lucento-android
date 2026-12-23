@@ -15,6 +15,7 @@ import com.lucento.app.domain.entitlement.PurchaseRecord
 import com.lucento.app.domain.entitlement.Verifier
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,6 +64,19 @@ class EntitlementManagerTest {
         assertEquals(Access.Allowed, m.check(ProFeature.MONEY_WALLETS, 2))
         assertTrue(m.check(ProFeature.MONEY_WALLETS, 3) is Access.LimitReached)
         assertTrue(m.check(ProFeature.CLOUD_SYNC, 0) is Access.Locked)
+    }
+
+    /** Saving an account asks the plan; it must not wait for the network a refresh is waiting on. */
+    @Test fun a_gate_answers_from_the_cache_while_a_refresh_waits_for_the_server() = runTest {
+        val server = kotlinx.coroutines.CompletableDeferred<List<Entitlement>?>()
+        val m = EntitlementManager(cache, play, EntitlementRemote { server.await() }, clock = { now })
+        val refresh = launch { m.refresh() }
+        testScheduler.runCurrent()
+        assertTrue(refresh.isActive)
+        kotlinx.coroutines.withTimeout(1_000) { m.loadCached() }
+        assertEquals(Access.Allowed, m.check(ProFeature.MONEY_WALLETS, 0))
+        server.complete(null)
+        refresh.join()
     }
 
     @Test fun a_lifetime_works_offline_for_a_month_then_pauses_until_play_or_the_server_answers() = runTest {

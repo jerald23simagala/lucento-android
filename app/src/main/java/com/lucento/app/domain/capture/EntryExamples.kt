@@ -25,14 +25,14 @@ data class EntryExamples(
         private val HUNDREDS = setOf(
             "PHP", "INR", "THB", "TWD", "JPY", "RUB", "UAH", "TRY", "EGP", "MXN", "UYU", "DOP", "NIO", "HNL", "CZK", "ISK",
             "PKR", "BDT", "LKR", "NPR", "BTN", "MVR", "MUR", "KES", "ETB", "GMD", "DZD", "RSD", "MKD", "ALL", "JMD", "AFN",
-            "KGS", "MDL", "HTG", "CVE", "SRD", "LRD", "SCR",
+            "KGS", "MDL", "HTG", "CVE", "SRD", "LRD", "SCR", "SEK", "NOK", "DKK", "STN", "SLE",
         )
 
         /** Currencies where lunch costs thousands. */
         private val THOUSANDS = setOf(
             "IDR", "VND", "KRW", "LAK", "KHR", "MMK", "IRR", "IQD", "LBP", "SYP", "UZS", "KZT", "MNT", "COP", "CLP", "PYG",
-            "ARS", "CRC", "NGN", "TZS", "UGX", "RWF", "BIF", "MGA", "MWK", "GNF", "SLE", "XOF", "XAF", "KMF", "DJF", "AOA",
-            "CDF", "YER", "HUF", "AMD", "STN", "SOS", "SDG", "SSP", "VES",
+            "ARS", "CRC", "NGN", "TZS", "UGX", "RWF", "BIF", "MGA", "MWK", "GNF", "XOF", "XAF", "KMF", "DJF", "AOA",
+            "CDF", "YER", "HUF", "AMD", "SOS", "SDG", "SSP", "VES",
         )
 
         /** Everything else, the dollar and the euro among them, is where lunch costs about ten. */

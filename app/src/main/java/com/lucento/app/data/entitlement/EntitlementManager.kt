@@ -114,7 +114,8 @@ class EntitlementManager(
     val boughtWithoutAccount: StateFlow<Boolean> get() = _boughtWithoutAccount
 
     private val lock = Mutex()
-    private var loaded = false
+    /** Set only once the cached snapshot is in [_state], so whoever sees it true without the lock reads the real plan. */
+    @Volatile private var loaded = false
     /** Purchases (by token hash) the server already answered for in this process; not sent again until a restart. */
     private val settled = mutableSetOf<String>()
     /**
@@ -123,11 +124,18 @@ class EntitlementManager(
      */
     private var carriedConfirmations: Map<String, Long> = emptyMap()
 
-    /** Reads the cached snapshot. Idempotent; a refresh that already ran is never undone by a late load. */
-    suspend fun loadCached() = lock.withLock {
-        if (loaded) return@withLock
-        loaded = true
-        cache.read()?.let { _state.value = EntitlementState(it) }
+    /**
+     * Reads the cached snapshot. Idempotent; a refresh that already ran is never undone by a late load. Once loaded it
+     * returns without the lock: a refresh holds that while it waits for Google Play and the server, and saving an account
+     * (which asks the plan) must not wait for the network.
+     */
+    suspend fun loadCached() {
+        if (loaded) return
+        lock.withLock {
+            if (loaded) return@withLock
+            cache.read()?.let { _state.value = EntitlementState(it) }
+            loaded = true
+        }
     }
 
     /** Asks Play, then the server, and persists whatever changed. Safe to call often; concurrent calls queue. */

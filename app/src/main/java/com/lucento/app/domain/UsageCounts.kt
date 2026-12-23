@@ -54,7 +54,7 @@ data class UsageEvent(val name: String, val props: Map<String, String> = emptyMa
 
 /**
  * Local opt-in state. [queue] is waiting to send. [sent] remembers one-shot events.
- * [onboardingSeen] is set when welcome is shown, so opting in on that screen can send [UsageCounts.ONBOARDING_STARTED].
+ * [onboardingSeen] is set when welcome is shown, so opting in during that setup can send [UsageCounts.ONBOARDING_STARTED].
  */
 data class UsageLedger(
     val optedIn: Boolean = false,

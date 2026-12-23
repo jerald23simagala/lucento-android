@@ -39,7 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lucento.app.core.designsystem.component.ActionDock
@@ -127,11 +130,18 @@ internal fun QuickStartPage(
                 title = "Share anonymous usage counts",
                 checked = usageCounts,
                 onCheckedChange = onUsageCounts,
-                description = "Optional. Which setup pages open and how long they take, never amounts or what you type. Change it any time in Settings.",
+                description = "Optional. Event names and timings, such as a setup page opening, a first entry or coming back, with a random install id. Never amounts or what you type. Kept 90 days; turning it off deletes them.",
             )
             Spacer(Modifier.height(Spacing.md))
         }
-        if (error != null) InfoNote(error, container = MaterialTheme.colorScheme.errorContainer, content = MaterialTheme.colorScheme.onErrorContainer)
+        if (error != null) {
+            InfoNote(
+                error,
+                container = MaterialTheme.colorScheme.errorContainer,
+                content = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         ActionDock {
             LucentoPrimaryButton(
                 text = "Record my first expense",

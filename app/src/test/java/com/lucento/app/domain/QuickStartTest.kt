@@ -9,7 +9,8 @@ import org.junit.Test
 import java.util.Locale
 
 class QuickStartTest {
-    private fun balance(text: String, code: String = "USD", separator: Char = '.') = QuickStart.balance(text, code, separator, Locale.US)
+    private fun balance(text: String, code: String = "USD", separator: Char = '.', locale: Locale = Locale.US) =
+        QuickStart.balance(text, code, separator, locale)
 
     @Test fun `an empty balance opens the account at zero`() {
         assertEquals(QuickStart.Balance.Ready(Money.zero("PHP")), balance("  ", "PHP"))
@@ -27,6 +28,11 @@ class QuickStartTest {
             val answer = balance(text)
             assertTrue("$text gave $answer", answer is QuickStart.Balance.Problem && answer.message.isNotBlank())
         }
+    }
+
+    @Test fun `grouping that could be a decimal is asked about, not guessed`() {
+        assertTrue(balance("1.000") is QuickStart.Balance.Problem)
+        assertTrue(balance("1.000,50", "EUR", ',', Locale.GERMANY) is QuickStart.Balance.Ready)
     }
 
     @Test fun `every way to pay opens a money account that can take an entry`() {

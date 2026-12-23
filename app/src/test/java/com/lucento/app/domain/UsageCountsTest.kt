@@ -102,7 +102,7 @@ class UsageCountsTest {
             launchInBackground = { block -> runBlocking { block() } },
         )
         service.noteWelcome()
-        service.setOptIn(true)
+        service.setOptIn(true, duringOnboarding = true)
         assertEquals(listOf("onboarding_started"), store.ledger.queue.map { it.name })
         assertTrue(sent.isEmpty())
         fail = false

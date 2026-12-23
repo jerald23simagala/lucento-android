@@ -41,6 +41,8 @@ enum class RestoreStage { NONE, WARN, SIGN_IN, RESTORING, EMPTY, FAILED, PLAN_NE
  * Focus and payment types can be skipped (safe defaults); tracking spending and budgeting are always included. Choosing spending categories cannot: the budget is built from
  * them, so at least one must be chosen and reviewed before onboarding completes. Categories are written to the
  * database first; only then is onboarding marked complete, so a finished onboarding always has the user's categories.
+ * The quick start (domain/QuickStart) is the default way in and skips all of that: one page saves the everyday categories
+ * and one account, then opens the composer. The stages above are its "Set up step by step".
  * Choices only set the *initial* configuration; everything can be changed later. No personal information is collected.
  */
 class OnboardingViewModel(
@@ -138,10 +140,15 @@ class OnboardingViewModel(
     fun setUsageCounts(on: Boolean) {
         val counts = usage ?: return
         viewModelScope.launch {
-            counts.setOptIn(on, duringOnboarding = true)
+            // Set up again after a sign-out or reset isn't a first run, so it doesn't count as one.
+            counts.setOptIn(on, duringOnboarding = preferences.preferences.first().setupGeneration == 0)
             if (on) counts.stepViewed(com.lucento.app.domain.UsageCounts.STEP_QUICK)
         }
     }
+
+    /** What the quick start saves: the person's own picks from the step-by-step setup, or the everyday ones when none are left. */
+    fun quickPicks(picks: CategoryPicks): CategoryPicks =
+        if (picks.count > 0) picks else CategoryPicks(presetKeys = CategoryPresets.recommendedKeys)
 
     /**
      * Opens Lucento from the quick start: the everyday categories, one account, then the composer for the first entry.
@@ -150,8 +157,9 @@ class OnboardingViewModel(
      */
     fun finishQuickStart() {
         val accounts = wallets ?: return
-        if (finishing || picks.value.count == 0) return
+        if (finishing) return
         val code = currency.value
+        val chosen = quickPicks(picks.value)
         val balance = when (val read = com.lucento.app.domain.QuickStart.balance(quickBalance.value, code, com.lucento.app.core.money.MoneyFormatter.decimalSeparator())) {
             is com.lucento.app.domain.QuickStart.Balance.Problem -> {
                 _quickBalanceError.value = read.message
@@ -172,12 +180,8 @@ class OnboardingViewModel(
                     next()
                     return@launch
                 }
-                categories.applySelection(picks.value.choices(emptyList()), keepAccountCategories = true)
-                // Any account already here (an earlier try that stopped half-way) is kept and used, never added twice.
-                if (accounts.observeWallets().first().isEmpty()) {
-                    val saved = accounts.create(choice.accountName, choice.walletType, balance)
-                    check(saved is com.lucento.app.data.repository.WalletRepository.SaveResult.Saved) { "account not saved: $saved" }
-                }
+                categories.applySelection(chosen.choices(emptyList()), keepAccountCategories = true)
+                saveQuickAccount(accounts, choice, balance)
                 syncPreferences?.setEnabled(false)
                 // Taken by the main screen once it is up, like a home-screen widget's tap.
                 com.lucento.app.feature.widget.WidgetLaunches.offer(composer)
@@ -197,6 +201,28 @@ class OnboardingViewModel(
                 _quickBusy.value = false
             }
         }
+    }
+
+    /**
+     * The quick start's one account. An account left by an earlier try that stopped half-way is brought to the answers on
+     * the page now, never added twice: the main currency is locked right after this, so the two must agree. One that is
+     * already in use can't change; it is kept when it is in [balance]'s currency, and otherwise nothing is completed.
+     */
+    private suspend fun saveQuickAccount(
+        accounts: com.lucento.app.data.repository.WalletRepository,
+        choice: com.lucento.app.domain.QuickStart.PayFrom,
+        balance: com.lucento.app.core.money.Money,
+    ) {
+        val existing = accounts.observeWallets().first()
+        val only = existing.singleOrNull()
+        val result = when {
+            existing.isEmpty() -> accounts.create(choice.accountName, choice.walletType, balance)
+            only != null && accounts.usage(only.id).let { it.transactionCount == 0 && it.scheduleCount == 0 } ->
+                accounts.update(only.id, choice.accountName, choice.walletType, balance)
+            else -> null
+        }
+        val saved = result is com.lucento.app.data.repository.WalletRepository.SaveResult.Saved
+        check(saved || (result == null && existing.any { it.balance.currencyCode == balance.currencyCode })) { "account not saved: $result" }
     }
 
     /** The connected account's email, or null while signed out. */
@@ -1150,6 +1176,7 @@ class OnboardingViewModel(
     }
 
     fun selectCurrency(code: String) {
+        _quickBalanceError.value = null // it was about the previous currency's decimals
         savedState[KEY_CURRENCY] = code
     }
 
