@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +66,7 @@ import com.lucento.app.feature.plan.MoneyField
  * The quick start (domain/QuickStart): everything the first entry needs, on one page that is ready to go as it opens.
  * The main currency is shown with its one lasting consequence, storage is said plainly, and the full setup is a tap away.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QuickStartPage(
     currency: String,
