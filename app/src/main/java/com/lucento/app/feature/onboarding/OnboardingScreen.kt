@@ -1581,7 +1581,7 @@ private fun ConfirmStep(
                     Spacer(Modifier.height(6.dp))
                     Text("Here’s how it starts. Next: your accounts and budget.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
-                LucentoMascot(size = 128.dp, mood = MascotMood.Success, modifier = Modifier.align(Alignment.TopEnd))
+                LucentoMascot(size = 128.dp, mood = MascotMood.Success, modifier = Modifier.align(Alignment.CenterEnd).padding(top = 14.dp))
             }
             Spacer(Modifier.height(14.dp))
             val themeLabel = when (theme) {

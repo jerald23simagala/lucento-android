@@ -107,7 +107,8 @@ fun ChatAvatar(modifier: Modifier = Modifier, size: Dp = AvatarSize, mood: Masco
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        LucentoMascot(size = size * 0.86f, animate = false, mood = mood)
+        // The disc is a deep blue in dark: the ice-blue shell keeps the flame's tip off it.
+        LucentoMascot(size = size * 0.86f, animate = false, mood = mood, ground = if (LucentoTheme.isDark) LumiGround.Blue else LumiGround.Light)
     }
 }
 
