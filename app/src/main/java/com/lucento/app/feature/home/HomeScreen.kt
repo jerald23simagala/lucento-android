@@ -159,6 +159,7 @@ import com.lucento.app.core.designsystem.component.IconTile
 import com.lucento.app.core.designsystem.component.LucentoCard
 import com.lucento.app.core.designsystem.component.LucentoMark
 import com.lucento.app.core.designsystem.component.LucentoMascot
+import com.lucento.app.core.designsystem.component.LumiGround
 import com.lucento.app.core.designsystem.component.MascotMessage
 import com.lucento.app.core.designsystem.component.LucentoTextButton
 import com.lucento.app.core.designsystem.component.LucentoWordmark
@@ -649,22 +650,13 @@ private fun BellPanel(
     val code = state.focusCurrency
     val outgoing = Money.sum(code, entries.filter { it.amount.isNegative && it.amount.currencyCode == code }.map { -it.amount })
     Column(Modifier.padding(bottom = Spacing.xs)) {
-        // Header: Lucento and the week in one line.
+        // Header: the week in one line. No mascot: the dates and amounts are the point.
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(start = Spacing.md, end = Spacing.md, top = Spacing.xs, bottom = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.lucento.app.core.designsystem.component.LucentoMascot(
-                size = 46.dp,
-                mood = when {
-                    overdue > 0 -> com.lucento.app.core.designsystem.component.MascotMood.Concerned
-                    count == 0 -> com.lucento.app.core.designsystem.component.MascotMood.Success
-                    else -> com.lucento.app.core.designsystem.component.MascotMood.Happy
-                },
-            )
-            Spacer(Modifier.width(Spacing.sm))
             Column(Modifier.weight(1f)) {
                 Text("Upcoming payments", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
@@ -1040,7 +1032,7 @@ private fun WelcomePanel(onAddWallet: (() -> Unit)?) {
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                LucentoMascot(size = 56.dp, mood = MascotMood.Curious)
+                LucentoMascot(size = 56.dp, mood = MascotMood.Curious, ground = LumiGround.Blue)
             }
             Spacer(Modifier.height(Spacing.sm))
             Text(
@@ -1171,7 +1163,7 @@ private data class PaceTones(val card: Color, val bar: Color, val banner: TonePa
 @Composable
 private fun paceTones(position: PacePosition?): PaceTones {
     val ext = LucentoTheme.extendedColors
-    // By day the tint is deep enough for the mascot's torch light to show against it; by night the navy already does.
+    // By day a full tint; by night the navy card shows through.
     val tintAlpha = if (LucentoTheme.isDark) 0.22f else 0.95f
     return when (position) {
         PacePosition.AHEAD -> PaceTones(

@@ -63,6 +63,7 @@ import com.lucento.app.core.designsystem.component.IconTile
 import com.lucento.app.core.designsystem.component.InfoNote
 import com.lucento.app.core.designsystem.component.LucentoCard
 import com.lucento.app.core.designsystem.component.LucentoMascot
+import com.lucento.app.core.designsystem.component.LumiGround
 import com.lucento.app.core.designsystem.component.LucentoSecondaryButton
 import com.lucento.app.core.designsystem.component.LucentoTextButton
 import com.lucento.app.core.designsystem.component.LucentoTopBar
@@ -125,7 +126,7 @@ fun ProScreen(
                     Text(status.detail, style = MaterialTheme.typography.bodyMedium, color = ext.onHeroMuted)
                 }
                 Spacer(Modifier.width(Spacing.md))
-                LucentoMascot(size = 64.dp, mood = MascotMood.Happy, animate = false)
+                LucentoMascot(size = 64.dp, mood = MascotMood.Happy, animate = false, ground = LumiGround.Blue)
             }
         }
         // While Pro is active: the welcome's tour and summary again, without the medal.

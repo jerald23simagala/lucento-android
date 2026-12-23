@@ -278,11 +278,7 @@ fun TransactionComposerScreen(
             }
             item(key = "greeting") {
                 ComposerBanner(
-                    mood = when {
-                        state.summary.total > 0 && state.summary.canSave -> MascotMood.Happy
-                        state.messages.isEmpty() -> MascotMood.Greeting
-                        else -> MascotMood.Curious
-                    },
+                    mood = if (state.messages.isEmpty()) MascotMood.Greeting else null,
                     transfersAllowed = state.transfersAllowed,
                     examples = examples,
                 )
@@ -308,7 +304,7 @@ fun TransactionComposerScreen(
                 item(key = "r${message.id}") {
                     // Lucento's reply card holds its one-line answer and every row it found, each a tinted panel.
                     val rows = state.rows.filter { it.messageId == message.id }
-                    Response(message, rows, state.statuses.filterKeys { k -> rows.any { it.key == k } }.count { !it.value.ready }, state.geminiReads) {
+                    Response(message, rows, state.statuses.filterKeys { k -> rows.any { it.key == k } }.count { !it.value.ready }, state.geminiReads, latest = message.id == state.messages.last().id) {
                         rows.forEach { row ->
                             ReviewRowItem(
                                 row = row,
@@ -712,7 +708,7 @@ private fun WalletPickerSheet(wallets: List<Wallet>, onChoose: (Long, Boolean) -
 
 /** Lucento's greeting, the conversation's first message: what to do, in its speech bubble. */
 @Composable
-private fun ComposerBanner(mood: MascotMood, transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples) {
+private fun ComposerBanner(mood: MascotMood?, transfersAllowed: Boolean, examples: com.lucento.app.domain.capture.EntryExamples) {
     MascotSpeech(
         title = "Tell me about your transaction",
         body = "You can write naturally, like “Lunch ${examples.lunch} and groceries ${examples.groceries}”" + if (transfersAllowed) " or “Transfer ${examples.transfer} to savings.”" else ".",
@@ -805,16 +801,18 @@ private fun Response(
     rows: List<ReviewRow>,
     needsAttention: Int,
     geminiReads: Boolean,
+    latest: Boolean,
     rowsContent: @Composable () -> Unit,
 ) {
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     val reading = message.state is MessageState.Reading
     LucentoReply(
         mood = when {
-            reading -> MascotMood.Curious
+            reading -> MascotMood.Thinking
             rows.isNotEmpty() && needsAttention == 0 -> MascotMood.Happy
             else -> MascotMood.Curious
         },
+        latest = latest,
         footer = if (reading) null else ({ ChatTimestamp(timeOf(message.sentAtEpochMillis)) }),
     ) {
         when (val s = message.state) {

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lucento.app.core.designsystem.component.LucentoMascot
+import com.lucento.app.core.designsystem.component.LumiGround
 import com.lucento.app.core.designsystem.component.MascotMood
 import com.lucento.app.core.designsystem.component.rememberHaptics
 import com.lucento.app.core.designsystem.theme.LucentoTheme
@@ -102,7 +103,7 @@ fun AskLucentoHero(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.padding(Spacing.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LucentoMascot(size = 64.dp, mood = MascotMood.Greeting)
+                    LucentoMascot(size = 64.dp, mood = MascotMood.Greeting, ground = if (LucentoTheme.isDark) LumiGround.Blue else LumiGround.Light)
                     Spacer(Modifier.width(Spacing.sm))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -63,19 +63,24 @@ import com.lucento.app.core.designsystem.theme.Spacing
  * typing dots, and the input bar's field, tools and send button.
  */
 
-/** Lucento introducing a conversation: the mascot beside a speech bubble whose tail points at it. */
+/**
+ * Lucento introducing a conversation: Lumi beside a speech bubble whose tail points at it. With [mood] null the bubble
+ * stands alone: once a conversation has started, its newest reply carries the one Lumi on screen.
+ */
 @Composable
 fun MascotSpeech(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    mood: MascotMood = MascotMood.Greeting,
+    mood: MascotMood? = MascotMood.Greeting,
     mascotSize: Dp = 72.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LucentoMascot(size = mascotSize, mood = mood)
-        Spacer(Modifier.width(Spacing.sm))
+        if (mood != null) {
+            LucentoMascot(size = mascotSize, mood = mood)
+            Spacer(Modifier.width(Spacing.sm))
+        }
         Surface(
             shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 20.dp),
             color = if (LucentoTheme.isDark) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
@@ -93,7 +98,7 @@ fun MascotSpeech(
 
 /** Lucento's small round avatar beside its replies. */
 @Composable
-fun ChatAvatar(modifier: Modifier = Modifier, size: Dp = 36.dp, mood: MascotMood = MascotMood.Happy) {
+fun ChatAvatar(modifier: Modifier = Modifier, size: Dp = AvatarSize, mood: MascotMood = MascotMood.Happy) {
     Box(
         modifier
             .size(size)
@@ -102,9 +107,12 @@ fun ChatAvatar(modifier: Modifier = Modifier, size: Dp = 36.dp, mood: MascotMood
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        LucentoMascot(size = size * 0.86f, animate = false, mood = mood)
+        // The disc is a deep blue in dark: the ice-blue shell keeps the flame's tip off it.
+        LucentoMascot(size = size * 0.86f, animate = false, mood = mood, ground = if (LucentoTheme.isDark) LumiGround.Blue else LumiGround.Light)
     }
 }
+
+private val AvatarSize = 36.dp
 
 /** "Today" between two hairlines. */
 @Composable
@@ -149,11 +157,15 @@ fun UserChatBubble(text: String, modifier: Modifier = Modifier, top: (@Composabl
     }
 }
 
-/** Lucento's reply: its avatar, then a card holding the answer. [footer] sits under the card (a time, a source). */
+/**
+ * Lucento's reply: its avatar, then a card holding the answer. [footer] sits under the card (a time, a source). Only the
+ * [latest] reply shows Lumi, so a long conversation never lines up copies of it; earlier ones keep the space.
+ */
 @Composable
 fun LucentoReply(
     modifier: Modifier = Modifier,
     mood: MascotMood = MascotMood.Happy,
+    latest: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -161,7 +173,7 @@ fun LucentoReply(
     val dark = LucentoTheme.isDark
     val shape = RoundedCornerShape(topStart = 6.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        ChatAvatar(mood = mood)
+        if (latest) ChatAvatar(mood = mood) else Spacer(Modifier.width(AvatarSize))
         Spacer(Modifier.width(Spacing.sm))
         Column(Modifier.weight(1f)) {
             Surface(

@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.lucento.app.R
 import com.lucento.app.core.designsystem.component.LucentoMascot
+import com.lucento.app.core.designsystem.component.LumiGround
 import com.lucento.app.core.designsystem.component.MascotMood
 import com.lucento.app.core.designsystem.theme.AwardArtwork
 import com.lucento.app.domain.entitlement.ProTourStop
@@ -44,23 +45,22 @@ import kotlin.math.hypot
 
 /**
  * A card's art (owner, 2026-11-13: "simpler, and add our mascot to make it livelier"; then "subtle doodles instead of
- * plain blue, and as little empty blue as possible"): Lucento, the approved mascot, with its hand on one simple prop
- * for the perk, on the cards' blue with faint doodles. The mascot is the app's own [LucentoMascot] (the approved
- * sprites, never redrawn), so it hops in as the card turns, floats a little and rests, in a pose that suits the card
- * ([mascot]), over a soft shadow that shrinks as it rises. The props are soft-3D cut-outs trimmed to what is visible
+ * plain blue, and as little empty blue as possible"): Lumi beside one simple prop for the perk, on the cards' blue with
+ * faint doodles. It is the app's own [LucentoMascot] in an expression that suits the card ([mascot]), floating a little
+ * and resting; the looking one looks at the prop. The props are soft-3D cut-outs trimmed to what is visible
  * (docs/design/illustrations/perks, tools/illustrations/export_perk_art.py), so the pair is sized and placed by what
- * really shows ([pairLayout]): as large as the band allows, centred, a little below the middle. Like the medal, a card is an object: its art looks the same in every theme. Decorative: the card's
- * words say everything it shows, so TalkBack skips it.
+ * really shows ([pairLayout]): as large as the band allows, centred, a little below the middle. Like the medal, a card is
+ * an object: its art looks the same in every theme. Decorative: the card's words say everything it shows, so TalkBack
+ * skips it.
  */
 @Composable
 internal fun PerkArt(stop: ProTourStop, modifier: Modifier = Modifier, still: Boolean = false) {
     val prop = rememberPerkArt(stop.art)
     val aspect = rememberPropAspect(stop.art)
-    // Only a pointing hand reaches the prop; in other poses Lucento stands just beside it (critic, app round 3), the gap
-    // measured from what shows: the prop's own right edge (its shadow runs further) to the pose's left edge.
-    val touches = stop.mascot == MascotMood.Pointing
+    // Lumi stands just beside the prop: the gap runs from the prop's own right edge (its shadow runs further) to Lumi's.
     val objectRight = stop.propObjectRight
-    val poseLeft = stop.mascot.leftEdge
+    val left = stop.mascot.leftEdge
+    val right = stop.mascot.rightEdge
     BoxWithConstraints(
         modifier
             // Clip first: the doodles must never reach the card's words (critic, app round 1: they did, in dark).
@@ -68,11 +68,11 @@ internal fun PerkArt(stop: ProTourStop, modifier: Modifier = Modifier, still: Bo
             .background(AwardArtwork.CardBlue)
             // No doodle over or between the pair (critic, app round 3: stray doodles sat in the gaps).
             .drawBehind {
-                drawDoodles(pairLayout(size.width / density, size.height / density, aspect, touches, objectRight, poseLeft).keepClear())
+                drawDoodles(pairLayout(size.width / density, size.height / density, aspect, objectRight, left, right).keepClear())
             }
             .clearAndSetSemantics {},
     ) {
-        val pair = pairLayout(maxWidth.value, maxHeight.value, aspect, touches, objectRight, poseLeft)
+        val pair = pairLayout(maxWidth.value, maxHeight.value, aspect, objectRight, left, right)
         if (prop != null) {
             Image(
                 bitmap = prop,
@@ -86,18 +86,18 @@ internal fun PerkArt(stop: ProTourStop, modifier: Modifier = Modifier, still: Bo
         LucentoMascot(
             modifier = Modifier.offset(pair.mascotX.dp, pair.mascotY.dp),
             size = pair.mascot.dp,
-            // A card that is leaving holds still: it was already shown, and a hop as it slides away is noise.
+            // A card that is leaving holds still: it was already shown, and movement as it slides away is noise.
             animate = !still,
             mood = stop.mascot,
-            shadow = true,
-            // A short visit: the arrival, then one float (none after a wave, which already rocks), so the art is still
-            // within about four seconds of each turn while the card's words are read (critic, app round 3).
-            idleCycles = if (stop.mascot == MascotMood.Greeting) 0 else 1,
+            ground = LumiGround.Blue,
+            // A short visit: one float, so the art is still within a few seconds of each turn while the card's words are
+            // read (critic, app round 3).
+            idleCycles = 1,
         )
     }
 }
 
-/** Where the prop and the mascot go in a band, in dp from its top left; the mascot's numbers are its sprite's box. */
+/** Where the prop and the mascot go in a band, in dp from its top left; Lumi's numbers are its box. */
 internal data class PairLayout(
     val mascot: Float,
     val mascotX: Float,
@@ -108,106 +108,94 @@ internal data class PairLayout(
     val propY: Float,
 ) {
     /**
-     * Where no doodle goes, each with [DoodleClearance] around it: the prop, and the character as three shapes measured
-     * from the approved sprites over the cards' poses (sprite fractions): the hair and the crystal with room above for
-     * the hop (x 0.21–0.96, y −0.11–0.10); the head, arms, torch and the glow's bright core (x 0.05–1.03, y 0.10–0.70);
-     * the lower body, feet and shadow (x 0.13–0.80, y 0.70–0.98). Shapes rather than one box, so doodles stay around the
-     * pair instead of most of them going (critic, polish check: one box left 4–8 per card).
+     * Where no doodle goes, each with [DoodleClearance] around it: the prop, and Lumi as two shapes covering every
+     * expression the cards use: the tip, and the body. Shapes rather than one box, so doodles stay around the pair
+     * instead of most of them going (critic, polish check: one box left 4–8 per card).
      */
     fun keepClear(): List<Rect> = (
-        listOf(Rect(propX, propY, propX + propWidth, propY + propHeight)) +
+        // The prop's area runs on to Lumi, so nothing sits in the gap between them.
+        listOf(Rect(propX, propY, maxOf(propX + propWidth, mascotX + WidestLeftEdge * mascot), propY + propHeight)) +
             CharacterShapes.map { (l, t, r, b) -> Rect(mascotX + l * mascot, mascotY + t * mascot, mascotX + r * mascot, mascotY + b * mascot) }
         ).map { it.inflate(DoodleClearance) }
-
 }
 
 /** Room kept between the doodles and the pair, in dp. */
 private const val DoodleClearance = 6f
 
-/** The character's shapes for [PairLayout.keepClear], as left, top, right, bottom fractions of the sprite's box. */
+/** Lumi's shapes for [PairLayout.keepClear], as left, top, right, bottom fractions of its box. */
 private val CharacterShapes = listOf(
-    listOf(0.21f, -0.11f, 0.96f, 0.10f),
-    listOf(0.05f, 0.10f, 1.03f, 0.70f),
-    listOf(0.13f, 0.70f, 0.80f, 0.98f),
+    listOf(0.28f, 0.04f, 0.80f, 0.34f),
+    listOf(0.11f, 0.34f, 0.89f, 0.93f),
 )
 
 /**
  * The pair as large as a [width] × [height] band allows, for a prop of [aspect] (width ÷ height of its visible pixels).
- * Measured from the approved sprites: the character spans 6–96.5 % of its box across, starts 3 % down and stands with
- * its feet 93 % down; its torch's glow reaches 112.8 % across. The prop stands on the same line as the feet, at most as
- * wide as the mascot's box and 86 % as tall. When [touches] (the pointing pose) the hand overlaps it by [HandOnProp];
- * otherwise the character stands [BesideProp] from it, measured from where the prop itself ends ([objectRight] of its
- * picture's width: a baked shadow runs further) to where the pose's character starts ([poseLeft] of its box), so a hair
- * tip or an elbow never grazes it and no card leaves a wide stripe between them. The pair stays together
- * at every band shape (critic, app round 2: spreading them apart on wide bands split the picture), centred on what
- * shows, a little below the middle. The size leaves room for the glow, but the centring doesn't move for it: on the
- * widest pairs its faint outer edge is cut at the band's edge (owner, OT-48 call 2 B). The mascot is at most 0.88 of
- * the band's height, so
- * its arrival hop (it rises about 9 % of its size) never takes the hair past the band's top.
+ * Lumi fills only part of its box ([left] to [right] across, [CharacterTop] to [Feet] down), so everything is measured
+ * from what shows. The prop stands on the same line as Lumi, at most as wide as Lumi's box and 86 % as tall, and Lumi
+ * stands [BesideProp] from where the prop itself ends ([objectRight] of its picture's width: a baked shadow runs
+ * further). The pair stays together at every band shape (critic, app round 2: spreading them apart on wide bands split
+ * the picture), centred on what shows (owner, 2026-11-22, OT-48 call 2 B), a little below the middle.
  */
 internal fun pairLayout(
     width: Float,
     height: Float,
     aspect: Float,
-    touches: Boolean = true,
     objectRight: Float = 1f,
-    poseLeft: Float = CharacterLeft,
+    left: Float = MascotMood.Happy.leftEdge,
+    right: Float = MascotMood.Happy.rightEdge,
 ): PairLayout {
-    val reach = if (touches) HandOnProp else -BesideProp // how far the character comes over the prop (negative: a gap)
-    val solid = if (touches) 1f else objectRight // where the prop ends, as a share of its picture's width
-    val start = if (touches) CharacterLeft else poseLeft // where the character starts, as a share of its box
     val propShare = minOf(1f, PropTall * aspect) // the prop's width in mascot boxes, at full size
-    val fitWidth = (width - 2f * SideRoom + reach) / (propShare * solid + (CharacterRight - start) + GlowBeyond)
+    val fitWidth = (width - 2f * SideRoom - BesideProp) / (propShare * objectRight + (right - left))
     val m = minOf(height * MascotMostOfHeight, fitWidth).coerceAtLeast(1f)
     val propWidth = m * propShare
     val propHeight = propWidth / aspect
     val feet = Feet * m
-    // The group's own top and bottom, from the mascot box's top: the higher of the head and the prop; the shadow.
+    // The group's own top and bottom, from the mascot box's top: the higher of the tip and the prop; the prop's shadow.
     val groupTop = minOf(CharacterTop * m, feet - propHeight)
     val groupBottom = feet + ShadowBelow * m
     val top = (height - (groupBottom - groupTop)) * (1f + VerticalBias) / 2f
     val mascotY = top - groupTop
     val propY = mascotY + feet - propHeight
-    val shows = propWidth * solid - reach + (CharacterRight - start) * m
-    // Centred on what shows, on every card (owner, 2026-11-22, OT-48 call 2 B): on the widest pairs the faint outer edge
-    // of the torch's glow runs past the band's edge and is cut there, rather than those pairs sitting left of centre.
+    val shows = propWidth * objectRight + BesideProp + (right - left) * m
     val propX = ((width - shows) / 2f).coerceAtLeast(SideRoom / 2f)
-    val mascotX = propX + propWidth * solid - reach - start * m
+    val mascotX = propX + propWidth * objectRight + BesideProp - left * m
     return PairLayout(m, mascotX, mascotY, propWidth, propHeight, propX, propY)
 }
 
-/** The mascot's box at most this share of the band's height: room above the hair for the arrival hop. */
-private const val MascotMostOfHeight = 0.88f
+/** Lumi's box at most this share of the band's height. The box itself has room above the tip for the float. */
+private const val MascotMostOfHeight = 0.94f
 
-// The approved sprites' measurements (docs/mascot; the art is drawn as supplied).
-private const val CharacterLeft = 0.06f
-private const val CharacterRight = 0.965f
-private const val CharacterTop = 0.03f
-private const val Feet = 0.93f
-private const val GlowBeyond = 0.163f // the torch's glow past the character's right edge
+private const val CharacterTop = 0.075f
+private const val Feet = 0.905f
 private const val ShadowBelow = 0.04f
 
-/** The prop at most 86 % as tall as the mascot's box: it stands beside the character, never over it. */
+/** The prop at most 86 % as tall as the mascot's box: it stands beside Lumi, never over it. */
 private const val PropTall = 0.86f
 
-/** How far a pointing hand reaches over the prop, in dp. */
-private const val HandOnProp = 8f
-
-/** The gap between the character and the prop in every other pose, in dp. */
+/** The gap between Lumi and the prop, in dp. */
 private const val BesideProp = 10f
 
-/** Where each pose's character starts on the left, as a share of the sprite's box (measured from the approved art). */
+/** The furthest in that any expression's shell starts ([leftEdge]). */
+private const val WidestLeftEdge = 0.244f
+
+/** Where each expression's shell starts and ends across its box (measured from docs/mascot/lumi at rest). */
 internal val MascotMood.leftEdge: Float
     get() = when (this) {
-        MascotMood.Greeting -> 0.068f
-        MascotMood.Pointing -> 0.049f
-        MascotMood.Happy -> 0.074f
-        MascotMood.Curious -> 0.084f
-        else -> CharacterLeft
+        MascotMood.Greeting -> 0.137f
+        MascotMood.Pointing -> 0.191f
+        MascotMood.Curious -> 0.244f
+        else -> 0.199f
+    }
+internal val MascotMood.rightEdge: Float
+    get() = when (this) {
+        MascotMood.Greeting -> 0.791f
+        MascotMood.Pointing -> 0.800f
+        MascotMood.Curious -> 0.856f
+        else -> 0.807f
     }
 
-/** Room kept between the pair and the band's sides, in dp. */
-private const val SideRoom = 8f
+/** Room kept between the pair and the band's sides, in dp: enough for a doodle, so wide props don't leave bare blue. */
+private const val SideRoom = 30f
 
 /** A little below the middle (0 is centred, 1 the foot): the gap above is at most 1.3 times the gap below. */
 private const val VerticalBias = 0.12f
@@ -303,6 +291,18 @@ internal fun doodleSpots(width: Float, height: Float, keepClear: List<Rect> = em
             while (x < width) {
                 place((line * 5 + i * 3) % DoodleTile.size, x, middle)
                 x += DoodleSpacing / 2f
+                i++
+            }
+        }
+        // And down the free strips at the sides, for the same reason beside a wide prop.
+        val before = keepClear.minOf { it.left }
+        val after = keepClear.maxOf { it.right }
+        listOf((EdgeClear + before) / 2f, (after + width - EdgeClear) / 2f).forEachIndexed { line, middle ->
+            var down = DoodleSpacing / 2f
+            var i = 0
+            while (down < height) {
+                place((line * 4 + i * 3 + 3) % DoodleTile.size, middle, down)
+                down += DoodleSpacing / 2f
                 i++
             }
         }
