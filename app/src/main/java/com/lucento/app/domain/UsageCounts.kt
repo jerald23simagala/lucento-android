@@ -27,6 +27,14 @@ object UsageCounts {
         BUDGET_SUGGESTION_ACCEPTED,
     )
 
+    /**
+     * The quick start's page and its completion, as [ONBOARDING_STEP_VIEWED] steps rather than new event names: the
+     * server only accepts the names it knows, and a refused count would hold up the ones queued behind it. The
+     * step-by-step setup is complete when its last numbered page (14) is viewed.
+     */
+    const val STEP_QUICK = "quick"
+    const val STEP_QUICK_DONE = "quick_done"
+
     val PROP_KEYS: Set<String> = setOf("step", "ms", "day_index", "count")
 
     const val MAX_QUEUE = 40
@@ -98,13 +106,17 @@ object UsageLedgerLogic {
             installedAtMillis = ledger.installedAtMillis ?: now,
         )
 
-    fun optIn(ledger: UsageLedger, now: Long, installId: String): UsageLedger {
+    /**
+     * [duringOnboarding]: the person agreed on a setup page, so this is a real first run and it counts as started.
+     * Turning counts on later, in Settings, isn't a start: it used to send one, which counted opt-ins as first runs.
+     */
+    fun optIn(ledger: UsageLedger, now: Long, installId: String, duringOnboarding: Boolean): UsageLedger {
         val withId = ledger.copy(
             optedIn = true,
             installId = ledger.installId ?: installId,
             installedAtMillis = ledger.installedAtMillis ?: now,
         )
-        if (!withId.onboardingSeen || UsageCounts.ONBOARDING_STARTED in withId.sent) return withId
+        if (!duringOnboarding || !withId.onboardingSeen || UsageCounts.ONBOARDING_STARTED in withId.sent) return withId
         return enqueue(
             withId.copy(onboardingStartedAtMillis = withId.onboardingStartedAtMillis ?: now),
             UsageCounts.ONBOARDING_STARTED,
@@ -147,12 +159,15 @@ object UsageLedgerLogic {
     fun acknowledge(ledger: UsageLedger, sent: Int): UsageLedger =
         ledger.copy(queue = ledger.queue.drop(sent.coerceIn(0, ledger.queue.size)))
 
-    fun stepViewed(ledger: UsageLedger, step: Int, now: Long): UsageLedger {
+    fun stepViewed(ledger: UsageLedger, step: Int, now: Long): UsageLedger = stepViewed(ledger, step.toString(), now)
+
+    /** [step]: a numbered setup page, [UsageCounts.STEP_QUICK] or [UsageCounts.STEP_QUICK_DONE]. */
+    fun stepViewed(ledger: UsageLedger, step: String, now: Long): UsageLedger {
         val start = ledger.onboardingStartedAtMillis ?: ledger.installedAtMillis ?: now
         return enqueue(
             ledger,
             UsageCounts.ONBOARDING_STEP_VIEWED,
-            mapOf("step" to step.toString(), "ms" to (now - start).coerceAtLeast(0).toString()),
+            mapOf("step" to step, "ms" to (now - start).coerceAtLeast(0).toString()),
         )
     }
 
