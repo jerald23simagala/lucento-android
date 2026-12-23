@@ -1107,6 +1107,15 @@ private fun Overview(
         }
 
         state.monthComposition?.let { WalletBalanceCard(state, it, actions.onOpenWallets) }
+        if (canEdit && state.isCurrentMonth) {
+            state.balanceNeverGiven?.let { wallet ->
+                InfoNote(
+                    "${wallet.name} started at zero, so what you spend shows as less than zero. Add what you had to see what’s left.",
+                    actionLabel = "Add balance",
+                    onAction = { actions.onEditWallet(wallet) },
+                )
+            }
+        }
 
         ShortcutRow(state, actions, onOpenMilestones, onTurnOn, onHideOffers)
 

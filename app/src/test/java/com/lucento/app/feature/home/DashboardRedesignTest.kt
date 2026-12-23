@@ -12,6 +12,8 @@ import com.lucento.app.domain.PacePosition
 import com.lucento.app.domain.ProgressFacts
 import com.lucento.app.domain.Transaction
 import com.lucento.app.domain.TransactionType
+import com.lucento.app.domain.Wallet
+import com.lucento.app.domain.WalletType
 import com.lucento.app.feature.budget.verdictLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,6 +114,18 @@ class DashboardRedesignTest {
         assertEquals(listOf(Achievement.FIRST_STEP), base.copy(earned = setOf(Achievement.MONEY_KEEPER, Achievement.BUDGET_BUILDER)).gettingStartedLeft)
         val noBudgets = HomeUiState(features = FeatureSet(Feature.entries.toSet() - Feature.BUDGETS), earned = setOf(Achievement.MONEY_KEEPER, Achievement.FIRST_STEP))
         assertTrue(noBudgets.gettingStartedLeft.isEmpty())
+    }
+
+    @Test fun `a lone account opened without a balance and spent from is offered one`() {
+        fun wallet(id: Long, opening: Long, now: Long, type: WalletType = WalletType.CASH) =
+            Wallet(id, "Cash", type, Money(now, "USD"), 0, openingBalance = Money(opening, "USD"))
+        fun asked(vararg wallets: Wallet) = HomeUiState(wallets = wallets.toList()).balanceNeverGiven
+        assertEquals(1L, asked(wallet(1, 0, -12_00))?.id)
+        assertNull("nothing spent yet", asked(wallet(1, 0, 0)))
+        assertNull("a balance was given; it is really overdrawn", asked(wallet(1, 10_00, -2_00)))
+        assertNull("owing is what a card does", asked(wallet(1, 0, -12_00, WalletType.CREDIT_CARD)))
+        assertNull("several accounts: past the first steps", asked(wallet(1, 0, -12_00), wallet(2, 50_00, 50_00)))
+        assertNull(asked())
     }
 
     @Test fun `spending breakdown - largest four, the rest as Other, expenses in one currency and month only`() {
