@@ -113,10 +113,10 @@ internal data class PairLayout(
      * instead of most of them going (critic, polish check: one box left 4–8 per card).
      */
     fun keepClear(): List<Rect> = (
-        listOf(Rect(propX, propY, propX + propWidth, propY + propHeight)) +
+        // The prop's area runs on to Lumi, so nothing sits in the gap between them.
+        listOf(Rect(propX, propY, maxOf(propX + propWidth, mascotX + WidestLeftEdge * mascot), propY + propHeight)) +
             CharacterShapes.map { (l, t, r, b) -> Rect(mascotX + l * mascot, mascotY + t * mascot, mascotX + r * mascot, mascotY + b * mascot) }
         ).map { it.inflate(DoodleClearance) }
-
 }
 
 /** Room kept between the doodles and the pair, in dp. */
@@ -175,6 +175,9 @@ private const val PropTall = 0.86f
 /** The gap between Lumi and the prop, in dp. */
 private const val BesideProp = 10f
 
+/** The furthest in that any expression's shell starts ([leftEdge]). */
+private const val WidestLeftEdge = 0.244f
+
 /** Where each expression's shell starts and ends across its box (measured from docs/mascot/lumi at rest). */
 internal val MascotMood.leftEdge: Float
     get() = when (this) {
@@ -191,8 +194,8 @@ internal val MascotMood.rightEdge: Float
         else -> 0.807f
     }
 
-/** Room kept between the pair and the band's sides, in dp. */
-private const val SideRoom = 8f
+/** Room kept between the pair and the band's sides, in dp: enough for a doodle, so wide props don't leave bare blue. */
+private const val SideRoom = 30f
 
 /** A little below the middle (0 is centred, 1 the foot): the gap above is at most 1.3 times the gap below. */
 private const val VerticalBias = 0.12f
@@ -288,6 +291,18 @@ internal fun doodleSpots(width: Float, height: Float, keepClear: List<Rect> = em
             while (x < width) {
                 place((line * 5 + i * 3) % DoodleTile.size, x, middle)
                 x += DoodleSpacing / 2f
+                i++
+            }
+        }
+        // And down the free strips at the sides, for the same reason beside a wide prop.
+        val before = keepClear.minOf { it.left }
+        val after = keepClear.maxOf { it.right }
+        listOf((EdgeClear + before) / 2f, (after + width - EdgeClear) / 2f).forEachIndexed { line, middle ->
+            var down = DoodleSpacing / 2f
+            var i = 0
+            while (down < height) {
+                place((line * 4 + i * 3 + 3) % DoodleTile.size, middle, down)
+                down += DoodleSpacing / 2f
                 i++
             }
         }
