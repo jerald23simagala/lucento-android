@@ -15,6 +15,12 @@ resolved items are kept at the bottom for traceability.
 | **Unverified** | Not checked |
 | **Blocked** | Attempted, but denied by permissions or tooling |
 
+## Play Billing answering twice (2026-12-22, `claude/project-thread-30x8la`)
+- **PB-K1 (fixed on the branch, not released).** Play vitals lists a background crash in 0.5.24, "Already resumed", at
+  `PlayPurchaseSource.owned` (Galaxy S8, Android 9). Play's library can call a listener again for the same request, and
+  resuming a coroutine twice throws. Every billing callback now goes through `awaitOnce`, which keeps the first answer
+  (`AwaitOnceTest`). Not reproduced on a device: the double answer comes from Play.
+
 ## Narrow phones: Home layout (2026-12-08, `fix/compact-phone-home`)
 
 - **NP-K1 (Verified).** Before this branch, every 360 dp phone (a Huawei nova 5T in a tester's photo) stacked the net

@@ -347,6 +347,15 @@ Amounts on cards use the same size for whole units and decimals. Awards (milesto
 presented once, after the write that earned them, in the award ceremony on Home; several earned together share one
 ceremony ("Also earned"), and none is presented over the open cabinet.
 
+## Quick start (2026-12-22, product audit)
+**Get started** opens one page (`feature/onboarding/QuickStartPage`, `domain/QuickStart`) that is ready to go as it opens:
+where you usually pay from (Cash, Bank account or E-wallet, three radio tiles, stacked from 1.3× text), an optional balance,
+the main currency with its lock said beside it, one sentence on storage and backup, and the usage-counts switch, off. Its
+button, **Record my first expense**, writes the 12 everyday categories and the one account, then opens the composer; Home's
+Getting started card carries the rest. **Set up step by step** opens the setup below, unchanged. Someone already signed in
+goes straight to the step-by-step setup, which checks their account first. Typed examples everywhere take amounts sized
+for the main currency (`EntryExamples`): sizes, never exchange rates.
+
 ## Getting started (Sunrise Path, 2026-11-08)
 Onboarding and the guided setup share one structure (owner-approved mockups:
 `artifacts/onboarding-redesign/proposal-2026-11-08/`). Shared parts live in `core/designsystem/component/SetupKit.kt`.

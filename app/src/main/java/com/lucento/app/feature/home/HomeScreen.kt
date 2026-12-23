@@ -1093,7 +1093,7 @@ private fun Overview(
             )
         }
         if (state.showAddSpotlight) {
-            AddSpotlightCard(onRecord = { actions.onAddTransaction(null) }, onDismiss = onDismissSpotlight)
+            AddSpotlightCard(state.primaryCurrency, onRecord = { actions.onAddTransaction(null) }, onDismiss = onDismissSpotlight)
         }
         // The monthly check-in, on the month it's about. A Partner's phone isn't asked to plan: the Owner sets the budget.
         val checkIn = state.checkIn?.takeIf { state.isCurrentMonth }?.let { card ->
@@ -2269,7 +2269,8 @@ private fun GettingStartedCard(
 
 /** Part D: the one-time pointer to the dock's + after setup, until the first entry. Dismissible; never repeats. */
 @Composable
-private fun AddSpotlightCard(onRecord: () -> Unit, onDismiss: () -> Unit) {
+private fun AddSpotlightCard(currency: String, onRecord: () -> Unit, onDismiss: () -> Unit) {
+    val sized = com.lucento.app.domain.capture.EntryExamples.forCurrency(currency)
     LucentoCard(Modifier.fillMaxWidth(), contentPadding = Spacing.lg) {
         Row(verticalAlignment = Alignment.Top) {
             IconTile(icon = Icons.Filled.Add, size = 40.dp, container = MaterialTheme.colorScheme.primary, content = MaterialTheme.colorScheme.onPrimary)
@@ -2277,7 +2278,7 @@ private fun AddSpotlightCard(onRecord: () -> Unit, onDismiss: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Record your first transaction", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
-                    "Tap + below and type it like a message — “coffee 4.50, lunch 12”. You check it before anything is saved.",
+                    "Tap + below and type it like a message — “coffee ${sized.coffee}, lunch ${sized.lunch}”. You check it before anything is saved.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
