@@ -2,6 +2,7 @@ package com.lucento.app
 
 import android.graphics.Bitmap
 import android.view.KeyEvent
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -276,6 +277,8 @@ class ScreenshotTourTest {
         demoCurrency?.let { code ->
             compose.onAllNodes(hasSetTextAction())[0].performTextInput(code)
             waitForText("$code ·")
+            // It must be in view above the keyboard, not under Continue, which would keep the other currency for good.
+            compose.waitUntil(5_000) { runCatching { compose.onAllNodesWithText("$code ·", substring = true).onFirst().assertIsDisplayed() }.isSuccess }
             // The result row can arrive while the list is still settling, and a tap then doesn't select it: tap until the
             // main-currency card says so (it happened on an API 35 emulator, 2026-11-13).
             var chosen = false
