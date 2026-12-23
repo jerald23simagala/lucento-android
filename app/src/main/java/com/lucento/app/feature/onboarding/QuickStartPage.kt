@@ -7,15 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -78,7 +81,7 @@ import com.lucento.app.feature.plan.MoneyField
  * The quick start (domain/QuickStart): everything the first entry needs, on one page that is ready to go as it opens.
  * The main currency is shown with its one lasting consequence, storage is said plainly, and the full setup is a tap away.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun QuickStartPage(
     currency: String,
@@ -105,6 +108,9 @@ internal fun QuickStartPage(
     // names it, so the main button never settles it unseen.
     var currencySeen by rememberSaveable { mutableStateOf(false) }
     val measured = viewport > 0 && currencyEnd > 0
+    val shortWindow = LocalConfiguration.current.screenHeightDp < 480
+    // A phone on its side with the keyboard up has room for the balance or the buttons, not both: the buttons wait.
+    val typingOnItsSide = shortWindow && WindowInsets.isImeVisible
     LaunchedEffect(measured, viewport, currencyEnd, scroll.value) {
         if (measured && currencyEnd <= scroll.value + viewport) currencySeen = true
     }
@@ -165,7 +171,7 @@ internal fun QuickStartPage(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        ActionDock {
+        if (!typingOnItsSide) ActionDock {
             if (measured && !currencySeen) {
                 Text(
                     "Main currency: ${MoneyFormatter.currencyName(currency)} ($currency). Can’t be changed after setup.",
@@ -183,7 +189,7 @@ internal fun QuickStartPage(
                 )
             }
             // A phone on its side: one row, so the page keeps its height.
-            if (LocalConfiguration.current.screenHeightDp < 480 && LocalDensity.current.fontScale <= 1.3f) {
+            if (shortWindow && LocalDensity.current.fontScale <= 1.3f) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LucentoTextButton(text = "Set up step by step", onClick = onStepByStep, enabled = !busy)
                     Spacer(Modifier.width(Spacing.md))

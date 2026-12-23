@@ -344,8 +344,11 @@ ceremony ("Also earned"), and none is presented over the open cabinet.
 
 ## Quick start (2026-12-22, product audit)
 **Get started** opens one page (`feature/onboarding/QuickStartPage`, `domain/QuickStart`) that is ready to go as it opens:
-where you usually pay from (Cash, Bank account or E-wallet, three radio tiles, stacked from 1.3× text), an optional balance,
-the main currency with its lock said beside it, one sentence on storage and backup, and the usage-counts switch, off. Its
+where you usually pay from (Cash, Bank account or E-wallet, three radio tiles with a check on the chosen one, stacked from
+1.3× text), the main currency with its lock said beside it, an optional balance, a note on storage and backup, and the
+usage-counts switch, off. The currency can't be changed later, so until it has been on screen the dock names it beside the
+button. On a phone turned sideways the buttons share a row, and wait while the keyboard is up. Someone who starts without
+a balance and spends sees, on Home, why their net worth is below zero, with "Add balance" beside it. Its
 button, **Record my first expense**, writes the everyday categories (12, or the picks made in the step-by-step setup) and the one account, then opens the composer; Home's
 Getting started card carries the rest. **Set up step by step** opens the setup below, unchanged. Someone already signed in
 goes straight to the step-by-step setup, which checks their account first. Typed examples everywhere take amounts sized
